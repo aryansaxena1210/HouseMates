@@ -20,6 +20,35 @@ class WelcomeController {
         return "Hello, "+name+"I know where you live.... "+address;
     }
 
-
+    @GetMapping("/Calculator"+"/{int1}"+"/{operand}"+"/{int2}")
+    public String welcome(@PathVariable int int1, @PathVariable String operand, @PathVariable int int2) {
+        int temp;
+        switch (operand) {
+            case "+" -> {
+                temp = (int1 + int2);
+                System.out.print("+");
+            }
+            case "-" -> {
+                temp = int1 - int2;
+                System.out.print("-");
+            }
+            case "*" -> {
+                temp = int1 * int2;
+                System.out.print("*");
+            }
+            case "/" -> {
+                temp = int1 / int2;
+                System.out.print("/");
+            }
+            case "%" -> {
+                temp = int1 % int2;
+                System.out.print("%");
+            }
+            default -> {
+                return "invalid operand";
+            }
+        }
+        return String.valueOf(temp);
+    }
 
 }
