@@ -76,7 +76,70 @@ class WelcomeController {
                     "Ongoing global debates on surveillance, whistleblowing, and privacy." +
                     "<br>" +
                     "Some consider him a hero, others a traitor.";
+        } else if (key.equals("super_secret")) {
+            return ("The Juice Box Surveillance Scandal<br>" +
+                    "(Codename: Operation StrawWatch)<br>" +
+                    "<br>" +
+                    "Before the Leak:<br>" +
+                    "<br>" +
+                    "1983 (Reagan Era):<br>" +
+                    "Rumors begin swirling in cafeteria circles that juice boxes are \"too quiet to be trusted.\" Government nutrition programs suddenly expand their presence in public schools.<br>" +
+                    "<br>" +
+                    "1994:<br>" +
+                    "Capri Sun introduces a \"clear bottom\" pouch. Supposedly to see the juice… but insiders whisper it's to “verify uplink functionality.”<br>" +
+                    "<br>" +
+                    "2001 (Post-9/11):<br>" +
+                    "In the wake of the Patriot Act, a little-known amendment allows \"temporary surveillance-enabling packaging in child-safe consumables.\" The clause is buried under Section 9, Subsection C of the “Lunch Equity Reform Act.”<br>" +
+                    "<br>" +
+                    "2007–2012:<br>" +
+                    "An unnamed cafeteria worker (later code-named \"Lunchlad-eaks\") starts to question why every school fridge is stocked with juice boxes, but rarely restocked—yet the stock never seems to run out.<br>" +
+                    "<br>" +
+                    "June 2013: The Leak<br>" +
+                    "<br>" +
+                    "June 3, 2013:<br>" +
+                    "\"Lunchlad-eaks\" slips a flash drive into a carton of Hi-C. Hidden beneath the juice is a .doc file titled 'fruit_snack_fraud_finalFINAL(3).docx'.<br>" +
+                    "<br>" +
+                    "June 5, 2013:<br>" +
+                    "The file is leaked to Snackleaks.org, revealing that juice boxes are embedded with micro-straw parabolic microphones and a miniature juice-powered transmitter.<br>" +
+                    "<br>" +
+                    "June 6–9, 2013:<br>" +
+                    "The following revelations surface:<br>" +
+                    "- Minute Maid has been quietly sharing “slurping analytics” with third parties.<br>" +
+                    "- Strawberry Kiwi flavors contain more data-collection sugar.<br>" +
+                    "- Juice box expiration dates are actually refresh cycles for embedded firmware.<br>" +
+                    "<br>" +
+                    "June 10, 2013:<br>" +
+                    "School officials nationwide begin confiscating juice boxes. Black markets spring up where kids trade for \"clean\" thermoses.<br>" +
+                    "<br>" +
+                    "Aftermath (2013–2015):<br>" +
+                    "<br>" +
+                    "July 2013:<br>" +
+                    "The Department of Education issues a statement:<br>" +
+                    "\"We can neither confirm nor deny the role of boxed beverages in the national security of snack time.\"<br>" +
+                    "<br>" +
+                    "August 2013:<br>" +
+                    "All cafeteria trays are equipped with “Privacy Napkins” — rated to block 95% of known juice box frequencies.<br>" +
+                    "<br>" +
+                    "2014–2015:<br>" +
+                    "A group of fourth graders sues the school district under the Snacktution, their self-written charter of food privacy rights.<br>" +
+                    "<br>" +
+                    "Long-Term Effects:<br>" +
+                    "<br>" +
+                    "2016:<br>" +
+                    "Thermos adoption rates spike. Juice box sales plummet 73%. One brave student tries to smuggle a juice box by disguising it as a milk carton. It leaks. All trust is lost.<br>" +
+                    "<br>" +
+                    "2020:<br>" +
+                    "Operation StrawWatch is declassified during a food service audit. Schools are required to label any drinkable item with:<br>" +
+                    "\"WARNING: May record snack-time chatter.\"<br>" +
+                    "<br>" +
+                    "2022–Present:<br>" +
+                    "- Juice-free zones established in high schools.<br>" +
+                    "- Tech companies introduce encrypted hydration pouches.<br>" +
+                    "- Tinfoil straw hats become a fashion statement (and counter-surveillance device).<br>");
         }
-        else return "Wrong password";
+        else{
+            return "You are not one of us, move along.";
+        }
     }
 }
+
