@@ -6,6 +6,13 @@ import org.springframework.web.bind.annotation.RestController;
 import java.io.BufferedWriter;
 import java.io.FileWriter;
 import java.io.IOException;
+import java.io.File;
+import java.io.FileReader;
+import java.io.BufferedReader;
+import java.io.IOException;
+
+import java.util.List;
+import java.util.ArrayList;
 
 /**
  * Simple Hello World Controller to display the string returned
@@ -66,27 +73,29 @@ class WelcomeController {
         }
     }
 
-    private static void findStudentById(String searchId) {
+    private static String findStudentById(String searchId) {
         try (BufferedReader reader = new BufferedReader(new FileReader("people.txt"))) {
+            String person = "";
             String line;
             boolean found = false;
             while ((line = reader.readLine()) != null) {
                 String[] parts = line.split(",");
                 if (parts.length == 3 && parts[0].equals(searchId)) {
-                    System.out.println("Student Found:");
-                    System.out.println("Name: " + parts[0]);
-                    System.out.println("Address: " + parts[1]);
-                    System.out.println("ID: " + parts[2]);
+                    person+=("<br>Student Found:");
+                    person+=("<br>Name: " + parts[1]);
+                    person+=("<br>Address: " + parts[2]);
+                    person+=("<br>ID: " + parts[0]);
                     found = true;
-                    break;
+                    return person;
                 }
             }
             if (!found) {
-                System.out.println("Student with ID " + searchId + " not found.");
+                return ("Student with ID " + searchId + " not found.");
             }
         } catch (IOException e) {
             e.printStackTrace();
         }
+        return ("InternalError: Please report.");
     }
 
     @GetMapping("/")
@@ -97,11 +106,18 @@ class WelcomeController {
     @GetMapping("/addperson"+"/{name}"+"/{address}"+"/{sID}")
     public String addperson(@PathVariable String name, @PathVariable String address,  @PathVariable String sID) {
         saveIdentity(name, address, sID);
+        return "Saved successfully!";
     }
 
     @GetMapping("/removeperson"+"/{sID}")
     public String removeperson(@PathVariable String sID) {
+        removeStudentById(sID);
+        return "Removed successfully!";
+    }
 
+    @GetMapping("/findID"+"/{sID}")
+    public String findID(@PathVariable String sID) {
+        return findStudentById(sID);
     }
 
 }
