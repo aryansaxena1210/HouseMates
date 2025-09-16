@@ -1,6 +1,7 @@
 package com.example.myapplication;
 
 import android.app.DatePickerDialog;
+import android.app.TimePickerDialog;
 import android.os.Bundle;
 import android.widget.Button;
 import android.widget.TextView;
@@ -40,5 +41,19 @@ public class MainActivity extends AppCompatActivity {
             datePickerDialog.show();
         });
 
+        // listener time
+        buttonTime.setOnClickListener(v -> {
+            Calendar calendar = Calendar.getInstance();
+            int hour = calendar.get(Calendar.HOUR_OF_DAY);
+            int minute = calendar.get(Calendar.MINUTE);
+
+            TimePickerDialog timePickerDialog = new TimePickerDialog(MainActivity.this,
+                    (view, selectedHour, selectedMinute) -> {
+                        String formattedMinute = selectedMinute < 10 ? "0" + selectedMinute : String.valueOf(selectedMinute);
+                        textViewTime.setText("Selected Time: " + selectedHour + ":" + formattedMinute);
+                    }, hour, minute, true);
+
+            timePickerDialog.show();
+        });
     }
 }
