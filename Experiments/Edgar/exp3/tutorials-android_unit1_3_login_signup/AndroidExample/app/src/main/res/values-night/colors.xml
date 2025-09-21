@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark palette -->
+    <color name="md_theme_primary">#C9B6FF</color>
+    <color name="md_theme_onPrimary">#22005A</color>
+    <color name="md_theme_primaryContainer">#3B2A6F</color>
+    <color name="md_theme_onPrimaryContainer">#EDE7FF</color>
+
+    <color name="md_theme_secondary">#BFA6FF</color>
+    <color name="md_theme_onSecondary">#1D1038</color>
+
+    <color name="md_theme_background">#09001A</color>
+    <color name="md_theme_onBackground">#F2F2F3</color>
+
+    <color name="md_theme_surface">#121212</color>
+    <color name="md_theme_onSurface">#F2F2F3</color>
+
+    <color name="md_theme_error">#CF6679</color>
+    <color name="md_theme_onError">#000000</color>
+
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+</resources>
