@@ -1,4 +1,4 @@
-package com.example.backend.model;
+package com.example.backend.model.user;
 
 
 import lombok.Getter;
@@ -10,3 +10,4 @@ public class UserLoginRequest {
     String email;
     String passwordHash;
 }
+

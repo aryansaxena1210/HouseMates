@@ -1,4 +1,4 @@
-package com.example.backend.model;
+package com.example.backend.model.user;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -16,4 +16,5 @@ public class User {
     private Long id;
     private String name;
     private String email;
+    private String passwordHash;
 }

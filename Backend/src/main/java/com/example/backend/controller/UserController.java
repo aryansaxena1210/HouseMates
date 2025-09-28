@@ -1,15 +1,15 @@
 package com.example.backend.controller;
 
 
-import com.example.backend.model.User;
-import com.example.backend.model.UserLoginRequest;
+import com.example.backend.model.user.User;
+import com.example.backend.model.user.UserLoginRequest;
+import com.example.backend.model.user.UserSignupRequest;
 import com.example.backend.repository.UserRepository;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
+import javax.swing.text.html.Option;
 import java.util.Optional;
 
 @RestController
@@ -18,15 +18,35 @@ public class UserController {
     private final UserRepository userRepository;
 
     public UserController(UserRepository userRepository) {
+        //inject the user repository only when the constructor is called
         this.userRepository = userRepository;
     }
+
     @PostMapping("/user/login")
-    public User getUser(@RequestBody UserLoginRequest request){
+    public User getUser(@RequestBody UserLoginRequest request) {
         Optional<User> userOpt = userRepository.findByEmailAndPasswordHash(
                 request.getEmail(), request.getPasswordHash()
-            );
+        );
 
         return userOpt.orElseThrow(() -> new RuntimeException("Invalid credentials"));
+    }
+
+    @PostMapping("/user/signup")
+    public boolean createUser(@RequestBody UserSignupRequest request) {
+        // Check if user already exists
+        Optional<User> existingUser = userRepository.findByEmail(request.getEmail());
+        if (existingUser.isPresent()) {
+            throw new RuntimeException("User already exists with this email");
+        }
+
+        // Create and save new user
+        User newUser = new User();
+        newUser.setEmail(request.getEmail());
+        newUser.setPasswordHash(request.getPasswordHash());
+        newUser.setName(request.getName());
+
+        userRepository.save(newUser);
+        return true;
     }
 
 }
