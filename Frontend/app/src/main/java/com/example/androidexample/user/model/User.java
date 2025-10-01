@@ -1,4 +1,4 @@
-package com.example.androidexample.model;
+package com.example.androidexample.user.model;
 
 public class User {
 }
