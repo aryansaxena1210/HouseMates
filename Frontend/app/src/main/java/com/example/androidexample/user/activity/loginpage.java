@@ -1,4 +1,5 @@
-package com.example.androidexample.model;
+package com.example.androidexample.user.activity;
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
@@ -11,34 +12,34 @@ import com.example.androidexample.R;
 public class loginpage extends AppCompatActivity {
 
     private EditText editTextEmail, editTextPassword;
-    private Button buttonLogin;
+    private Button buttonLogin, buttonSignUp;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.loginpage); // Make sure the layout name is correct
-
-        // Initialize views
+        setContentView(R.layout.loginpage); //
+        //  views
         editTextEmail = findViewById(R.id.editTextTextEmailAddress);
         editTextPassword = findViewById(R.id.editTextTextPassword);
         buttonLogin = findViewById(R.id.button);
+        buttonSignUp = findViewById(R.id.buttonSignUp);
 
-        // Set login button onClick listener
+        //  login button onClick listener
         buttonLogin.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 String email = editTextEmail.getText().toString();
                 String password = editTextPassword.getText().toString();
 
-                // Simple validation
+                // validation
                 if (email.isEmpty() || password.isEmpty()) {
                     Toast.makeText(loginpage.this, "Please fill in both fields", Toast.LENGTH_SHORT).show();
                 } else {
-                    // Simple login logic
+                    //  login
                     if (email.equals("admin@example.com") && password.equals("password123")) {
                         // Login successful
                         Toast.makeText(loginpage.this, "Login successful", Toast.LENGTH_SHORT).show();
-                        // You can navigate to another activity here
+
                     } else {
                         // Invalid credentials
                         Toast.makeText(loginpage.this, "Invalid email or password", Toast.LENGTH_SHORT).show();
@@ -46,5 +47,16 @@ public class loginpage extends AppCompatActivity {
                 }
             }
         });
+
+        // Sign Up button onClick listener
+        //make the sign up page...?
+        buttonSignUp.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Intent intent = new Intent(loginpage.this, SignUp.class);
+                startActivity(intent);
+            }
+        });
+
     }
 }
