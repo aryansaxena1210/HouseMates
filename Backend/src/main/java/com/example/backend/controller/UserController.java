@@ -4,11 +4,9 @@ package com.example.backend.controller;
 import com.example.backend.model.user.User;
 import com.example.backend.model.user.UserLoginRequest;
 import com.example.backend.model.user.UserSignupRequest;
+import com.example.backend.model.user.UserUpdateRequest;
 import com.example.backend.repository.UserRepository;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import javax.swing.text.html.Option;
 import java.util.Optional;
@@ -24,7 +22,7 @@ public class UserController {
         this.userRepository = userRepository;
     }
 
-
+    //Create
     @PostMapping("/signup")
     public boolean createUser(@RequestBody UserSignupRequest request) {
         // Check if user already exists
@@ -43,6 +41,7 @@ public class UserController {
         return true;
     }
 
+    //Read
     @PostMapping("/login")
     public User getUser(@RequestBody UserLoginRequest request) {
         Optional<User> userOpt = userRepository.findByEmailAndPasswordHash(
@@ -52,5 +51,16 @@ public class UserController {
         return userOpt.orElseThrow(() -> new RuntimeException("Invalid credentials"));
     }
 
+    //Update
+    @PutMapping("/update")
+    public User updateUser(@RequestBody UserUpdateRequest request) {
+        User user = userRepository.findByEmail(request.getEmail()).orElseThrow(() -> new RuntimeException("Invalid credentials"));
+        if (request.getName() != null) {user.setName(request.getName());}
+        if (request.getPasswordHash() != null) {user.setPasswordHash(request.getPasswordHash());}
+        if (request.getEmail() != null) {user.setEmail(request.getEmail());}
+
+        userRepository.save(user);
+        return user;
+    }
 }
 
