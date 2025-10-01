@@ -1,10 +1,7 @@
 package com.example.backend.controller;
 
 
-import com.example.backend.model.user.User;
-import com.example.backend.model.user.UserLoginRequest;
-import com.example.backend.model.user.UserSignupRequest;
-import com.example.backend.model.user.UserUpdateRequest;
+import com.example.backend.model.user.*;
 import com.example.backend.repository.UserRepository;
 import org.springframework.web.bind.annotation.*;
 
@@ -61,6 +58,13 @@ public class UserController {
 
         userRepository.save(user);
         return user;
+    }
+
+    //Delete
+    @DeleteMapping
+    public void deleteUser(@RequestBody UserDeletionRequest request) {
+        User user = userRepository.findByEmail(request.getEmail()).orElseThrow(() -> new RuntimeException("Invalid credentials"));
+        userRepository.deleteById(user.getId());
     }
 }
 
