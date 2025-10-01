@@ -16,7 +16,7 @@
 
         <!-- Make LoginPageActivity launch first -->
         <activity
-            android:name=".model.loginpage"
+            android:name=".user.activity.loginpage"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
