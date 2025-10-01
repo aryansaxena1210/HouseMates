@@ -26,6 +26,9 @@
 
         <!-- MainActivity is still available but not the launcher -->
         <activity android:name=".MainActivity" android:exported="true" />
+        <!-- Register your SignUpActivity here -->
+        <activity android:name=".user.activity.SignUp" android:exported="true" />
+
 
     </application>
 
