@@ -7,12 +7,14 @@ import com.example.backend.model.user.UserSignupRequest;
 import com.example.backend.repository.UserRepository;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import javax.swing.text.html.Option;
 import java.util.Optional;
 
 @RestController
+@RequestMapping("/user")
 public class UserController {
 
     private final UserRepository userRepository;
@@ -22,16 +24,8 @@ public class UserController {
         this.userRepository = userRepository;
     }
 
-    @PostMapping("/user/login")
-    public User getUser(@RequestBody UserLoginRequest request) {
-        Optional<User> userOpt = userRepository.findByEmailAndPasswordHash(
-                request.getEmail(), request.getPasswordHash()
-        );
 
-        return userOpt.orElseThrow(() -> new RuntimeException("Invalid credentials"));
-    }
-
-    @PostMapping("/user/signup")
+    @PostMapping("/signup")
     public boolean createUser(@RequestBody UserSignupRequest request) {
         // Check if user already exists
         Optional<User> existingUser = userRepository.findByEmail(request.getEmail());
@@ -47,6 +41,15 @@ public class UserController {
 
         userRepository.save(newUser);
         return true;
+    }
+
+    @PostMapping("/login")
+    public User getUser(@RequestBody UserLoginRequest request) {
+        Optional<User> userOpt = userRepository.findByEmailAndPasswordHash(
+                request.getEmail(), request.getPasswordHash()
+        );
+
+        return userOpt.orElseThrow(() -> new RuntimeException("Invalid credentials"));
     }
 
 }
