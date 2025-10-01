@@ -2,10 +2,12 @@ package com.example.backend.controller;
 
 import com.example.backend.model.event.Event;
 import com.example.backend.model.event.EventCreateRequest;
+import com.example.backend.model.event.EventUpdateRequest;
 import com.example.backend.repository.EventRepository;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 @RestController
@@ -18,6 +20,7 @@ public class EventController {
         this.eventRepository = eventRepository;
     }
 
+    //Create
     @PostMapping
     public Event createEvent(@RequestBody EventCreateRequest request){
         Event event = new Event();
@@ -30,27 +33,36 @@ public class EventController {
 
     }
 
+    //Read all -suggestion by Aryan
+    @GetMapping
+    public List<Event> getAllEvents(){
+        return eventRepository.findAll();
+    }
+
+    //Read
     @GetMapping("/{ID}")
     public Event getEvent(@PathVariable Long ID){
         Optional<Event> event = eventRepository.findById(ID);
         return event.orElseThrow(() -> new RuntimeException("Invalid event ID"));
     }
 
+    //Update
     @PutMapping("/{ID}")
-    public Event updateEvent(@PathVariable Long ID, @RequestBody Event event){
-        Event event1 = eventRepository.findById(ID).orElseThrow(() -> new RuntimeException("Invalid event ID"));
-        if (event.getDescription().isEmpty()) event1.setDescription(event.getDescription());
-        if (event.getName() != null) event1.setName(event.getName());
-        if (event.getDateTime() != null) event1.setDateTime(event.getDateTime());
-        if (event.getDuration() != 0) event1.setDuration(event.getDuration());
-        if (event.getLocation() != null) event1.setLocation(event.getLocation());
+    public Event updateEvent(@PathVariable Long ID, @RequestBody EventUpdateRequest request){
+        Event event = eventRepository.findById(ID).orElseThrow(() -> new RuntimeException("Invalid event ID"));
 
-        return eventRepository.save(event1);
+        if (request.getEventDescription().isEmpty()) event.setDescription(request.getEventDescription());
+        if (request.getEventName() != null) event.setName(request.getEventName());
+        if (request.getEventDateTime() != null) event.setDateTime(request.getEventDateTime());
+        if (request.getEventDuration() != 0) event.setDuration(request.getEventDuration());
+        if (request.getEventLocation() != null) event.setLocation(request.getEventLocation());
+
+        return eventRepository.save(event);
     }
 
+    //Delete
     @DeleteMapping("/{ID}")
     public void deleteEvent(@PathVariable Long ID){
         eventRepository.deleteById(ID);
     }
-
 }
