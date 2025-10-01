@@ -1,6 +1,7 @@
 package com.example.backend.controller;
 
 import com.example.backend.model.event.Event;
+import com.example.backend.model.event.EventCreateRequest;
 import com.example.backend.repository.EventRepository;
 import org.springframework.web.bind.annotation.*;
 
@@ -8,6 +9,7 @@ import java.time.LocalDateTime;
 import java.util.Optional;
 
 @RestController
+@RequestMapping("/events")
 public class EventController {
 
     private final EventRepository eventRepository;
@@ -16,18 +18,25 @@ public class EventController {
         this.eventRepository = eventRepository;
     }
 
-    @PostMapping("/task/create")
-    public Event createEvent(@RequestBody Event event){
+    @PostMapping
+    public Event createEvent(@RequestBody EventCreateRequest request){
+        Event event = new Event();
+        event.setName(request.getEventName());
+        event.setDescription(request.getEventDescription());
+        event.setDateTime(request.getEventDateTime());
+        event.setDuration(request.getEventDuration());
+        event.setLocation(request.getEventLocation());
         return eventRepository.save(event);
+
     }
 
-    @GetMapping("/task/{ID}")
+    @GetMapping("/{ID}")
     public Event getEvent(@PathVariable Long ID){
         Optional<Event> event = eventRepository.findById(ID);
         return event.orElseThrow(() -> new RuntimeException("Invalid event ID"));
     }
 
-    @PutMapping("/task/{ID}")
+    @PutMapping("/{ID}")
     public Event updateEvent(@PathVariable Long ID, @RequestBody Event event){
         Event event1 = eventRepository.findById(ID).orElseThrow(() -> new RuntimeException("Invalid event ID"));
         if (event.getDescription().isEmpty()) event1.setDescription(event.getDescription());
@@ -39,7 +48,7 @@ public class EventController {
         return eventRepository.save(event1);
     }
 
-    @DeleteMapping("/task/{ID}")
+    @DeleteMapping("/{ID}")
     public void deleteEvent(@PathVariable Long ID){
         eventRepository.deleteById(ID);
     }
