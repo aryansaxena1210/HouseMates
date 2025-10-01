@@ -29,7 +29,8 @@ public class EventController {
         event.setDateTime(request.getEventDateTime());
         event.setDuration(request.getEventDuration());
         event.setLocation(request.getEventLocation());
-        return eventRepository.save(event);
+        eventRepository.save(event);
+        return event;
 
     }
 
@@ -51,13 +52,13 @@ public class EventController {
     public Event updateEvent(@PathVariable Long ID, @RequestBody EventUpdateRequest request){
         Event event = eventRepository.findById(ID).orElseThrow(() -> new RuntimeException("Invalid event ID"));
 
-        if (request.getEventDescription().isEmpty()) event.setDescription(request.getEventDescription());
+        if (!(request.getEventDescription().isEmpty())) event.setDescription(request.getEventDescription());
         if (request.getEventName() != null) event.setName(request.getEventName());
         if (request.getEventDateTime() != null) event.setDateTime(request.getEventDateTime());
         if (request.getEventDuration() != 0) event.setDuration(request.getEventDuration());
         if (request.getEventLocation() != null) event.setLocation(request.getEventLocation());
-
-        return eventRepository.save(event);
+        eventRepository.save(event);
+        return event;
     }
 
     //Delete

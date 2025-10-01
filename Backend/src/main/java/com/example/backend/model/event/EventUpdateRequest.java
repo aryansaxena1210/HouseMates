@@ -9,8 +9,8 @@ import java.time.LocalDateTime;
 @Setter
 public class EventUpdateRequest {
     private String eventName;
-    private String EventDescription;
-    private String EventLocation;
-    private LocalDateTime EventDateTime;
-    private int EventDuration;
+    private String eventDescription;
+    private String eventLocation;
+    private LocalDateTime eventDateTime;
+    private int eventDuration;
 }
