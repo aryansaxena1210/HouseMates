@@ -9,5 +9,5 @@ import java.util.Optional;
 
 @Repository
 public interface EventRepository extends JpaRepository<Event, Long> {
-    Optional<Event> findByID(Long id);
+    Optional<Event> findById(Long id);
 }
