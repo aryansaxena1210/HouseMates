@@ -1,18 +1,20 @@
 //WeekViewModel
 
-package com.example.androidexample.ui.events
+package com.example.androidexample.events.ui
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
-import com.example.androidexample.model.Event
-import com.example.androidexample.util.generateDailyWindow
-import com.example.androidexample.util.startOfWeek
-import com.example.androidexample.util.weekDays
+import com.example.androidexample.events.model.Event
+import com.example.androidexample.events.util.generateDailyWindow
+import com.example.androidexample.events.util.startOfWeek
+import com.example.androidexample.events.util.weekDays
 import java.time.LocalDate
 import java.time.LocalTime
 import java.util.UUID
+
+
 
 data class WeekListItem(
     val key: String,

@@ -1,4 +1,4 @@
-package com.example.androidexample.ui.theme
+package com.example.androidexample.events.theme
 
 import androidx.compose.ui.graphics.Color
 

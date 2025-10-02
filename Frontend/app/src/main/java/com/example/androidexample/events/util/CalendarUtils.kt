@@ -1,5 +1,5 @@
 //CalendarUtils
-package com.example.androidexample.util
+package com.example.androidexample.events.util
 
 import java.time.DayOfWeek
 import java.time.LocalDate
