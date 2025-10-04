@@ -39,6 +39,64 @@ import androidx.compose.ui.zIndex
 import androidx.compose.foundation.lazy.items
 
 @OptIn(ExperimentalFoundationApi::class)
+
+
+@Composable
+private fun CreateEventDialog(
+    visible: Boolean,
+    defaultDate: LocalDate,
+    onDismiss: () -> Unit,
+    onCreate: (title: String, description: String?, location: String?, date: LocalDate, startHour: Int, startMinute: Int, durationMin: Int) -> Unit
+) {
+    if (!visible) return
+
+    var title by remember { mutableStateOf("") }
+    var description by remember { mutableStateOf("") }
+    var location by remember { mutableStateOf("") }
+    var hourText by remember { mutableStateOf("18") }
+    var minuteText by remember { mutableStateOf("00") }
+    var durationText by remember { mutableStateOf("60") }
+
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Create Event") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                androidx.compose.material3.OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Title") })
+                androidx.compose.material3.OutlinedTextField(value = description, onValueChange = { description = it }, label = { Text("Description (optional)") })
+                androidx.compose.material3.OutlinedTextField(value = location, onValueChange = { location = it }, label = { Text("Location (optional)") })
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    androidx.compose.material3.OutlinedTextField(
+                        value = hourText, onValueChange = { hourText = it.filter { c -> c.isDigit() }.take(2) },
+                        label = { Text("Start hour (0-23)") }, modifier = Modifier.weight(1f)
+                    )
+                    androidx.compose.material3.OutlinedTextField(
+                        value = minuteText, onValueChange = { minuteText = it.filter { c -> c.isDigit() }.take(2) },
+                        label = { Text("Start min (0-59)") }, modifier = Modifier.weight(1f)
+                    )
+                }
+                androidx.compose.material3.OutlinedTextField(
+                    value = durationText, onValueChange = { durationText = it.filter { c -> c.isDigit() }.take(4) },
+                    label = { Text("Duration minutes") }
+                )
+                Text("Date: $defaultDate")
+            }
+        },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = {
+                val h = hourText.toIntOrNull()?.coerceIn(0, 23) ?: 18
+                val m = minuteText.toIntOrNull()?.coerceIn(0, 59) ?: 0
+                val d = durationText.toIntOrNull()?.coerceAtLeast(1) ?: 60
+                onCreate(title.ifBlank { "Untitled" }, description.ifBlank { null }, location.ifBlank { null }, defaultDate, h, m, d)
+                onDismiss()
+            }) { Text("Create") }
+        },
+        dismissButton = {
+            androidx.compose.material3.TextButton(onClick = onDismiss) { Text("Cancel") }
+        }
+    )
+}
+
 @Composable
 fun WeekScreen(
     vm: WeekViewModel = viewModel()
@@ -48,6 +106,7 @@ fun WeekScreen(
     val pageCount = vm.dailyData.size
     val initialIndex = remember(vm.dailyData) { max(vm.dailyData.indexOf(vm.selectedDate), 0) }
     val pagerState = rememberPagerState(initialPage = initialIndex, pageCount = { pageCount })
+    var showCreate by remember { mutableStateOf(false) }
 
     LaunchedEffect(pagerState.currentPage) {
         if (pagerState.currentPage in vm.dailyData.indices) {
@@ -66,6 +125,7 @@ fun WeekScreen(
             .fillMaxSize()
             .background(HMColors.Dark.Background)
 
+
     ) {
         WeekHeader(
             monthLabel = "${monthName(vm.headerDisplayDate)} ${vm.headerDisplayDate.year}",
@@ -73,7 +133,7 @@ fun WeekScreen(
             weeks = vm.weeks,
             onMonthYearClick = { /* TODO navigate to Month view */ },
             onSearch = { /* TODO search */ },
-            onAdd = { /* TODO add event */ },
+            onAdd = { showCreate = true },
             onDayClick = { vm.onDayPressed(it) },
             onVisibleWeekChange = { vm.onVisibleWeekChanged(it) },
             loadMoreBefore = vm::loadMoreBefore,
@@ -99,6 +159,17 @@ fun WeekScreen(
             val events = vm.getEventsForDay(date)
             DailySummaryPage(date, events)
         }
+
+        CreateEventDialog(
+            visible = showCreate,
+            defaultDate = vm.selectedDate,
+            onDismiss = { showCreate = false },
+            onCreate = { title, desc, loc, date, h, m, dur ->
+                vm.createEvent(title, desc, loc, date, h, m, dur)
+            }
+        )
+
+
     }
 }
 
@@ -287,7 +358,12 @@ private fun EventCard(e: Event) {
     Card(
         colors = CardDefaults.cardColors(containerColor = HMColors.Dark.Bg200),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable {
+                // TODO: Navigate or show details; for now log/print
+                android.util.Log.d("EventCard", "Clicked id=${e.id}, date=${e.date}")
+            }
     ) {
         Column(Modifier.padding(12.dp)) {
             Text(

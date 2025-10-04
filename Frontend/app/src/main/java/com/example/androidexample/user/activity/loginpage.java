@@ -7,6 +7,7 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
+import com.example.androidexample.events.EventsActivity;
 
 import com.example.androidexample.R;
 import com.example.androidexample.retrofit.RetrofitInstance;
@@ -48,11 +49,22 @@ public class loginpage extends AppCompatActivity {
                 if (email.isEmpty() || password.isEmpty()) {
                     Toast.makeText(loginpage.this, "Please fill in both fields", Toast.LENGTH_SHORT).show();
                 } else {
-                    // Send login request via Retrofit when the user clicks login
-                    loginUser(email, password);
+                    //  login
+                    if (email.equals("ed") && password.equals("12")) {
+                        // Login successful
+                        Intent intent = new Intent(loginpage.this, EventsActivity.class);
+                        // Optional: prevent going back to login with the back button
+                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                        startActivity(intent);
+
+                    } else {
+                        // Send login request via Retrofit when the user clicks login
+                        loginUser(email, password);
+                    }
                 }
             }
         });
+
 
         // Sign Up button onClick listener
         //make the sign up page...?

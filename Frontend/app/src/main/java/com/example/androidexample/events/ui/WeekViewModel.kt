@@ -13,7 +13,10 @@ import com.example.androidexample.events.util.weekDays
 import java.time.LocalDate
 import java.time.LocalTime
 import java.util.UUID
-
+import androidx.lifecycle.viewModelScope
+import com.example.androidexample.events.data.EventRepository
+import com.example.androidexample.events.util.*
+import kotlinx.coroutines.launch
 
 
 data class WeekListItem(
@@ -24,20 +27,62 @@ data class WeekListItem(
 
 private const val RANGE = 5
 
-class WeekViewModel(initial: LocalDate = LocalDate.now()) : ViewModel() {
+class WeekViewModel(
+    initial: LocalDate = LocalDate.now(),
+    private val repo: EventRepository = EventRepository()
+) : ViewModel() {
 
-    var selectedDate by mutableStateOf(initial)
+    var selectedDate by mutableStateOf(initial); private set
+    var headerDisplayDate by mutableStateOf(initial); private set
+    var dailyData by mutableStateOf(generateDailyWindow(initial)); private set
+    var weeks by mutableStateOf(buildInitialWeeks(initial)); private set
+
+    var allEvents by mutableStateOf<List<Event>>(emptyList())
         private set
 
-    var headerDisplayDate by mutableStateOf(initial)
-        private set
+    init {
+        refresh()
+    }
 
-    var dailyData by mutableStateOf(generateDailyWindow(initial))
-        private set
+    fun refresh() {
+        viewModelScope.launch {
+            runCatching { repo.fetchAll() }
+                .onSuccess { allEvents = it }
+                .onFailure { /* TODO: surface error to UI if you want */ }
+        }
+    }
 
-    var weeks by mutableStateOf(buildInitialWeeks(initial))
-        private set
+    fun createEvent(
+        title: String,
+        description: String?,
+        location: String?,
+        date: LocalDate,
+        startHour: Int,
+        startMinute: Int,
+        durationMinutes: Int
+    ) {
+        viewModelScope.launch {
+            runCatching {
+                repo.create(
+                    title,
+                    description,
+                    location,
+                    date,
+                    startHour,
+                    startMinute,
+                    durationMinutes
+                )
+            }.onSuccess {
+                // Refresh list so UI shows it
+                refresh()
+                // Also ensure we stay on that date page
+                onDayPressed(date)
+            }
+        }
+    }
 
+    fun getEventsForDay(date: LocalDate): List<Event> =
+        allEvents.filter { it.date == date }
     fun onDayPressed(date: LocalDate) {
         selectedDate = date
         dailyData = generateDailyWindow(date)
@@ -74,22 +119,6 @@ class WeekViewModel(initial: LocalDate = LocalDate.now()) : ViewModel() {
             WeekListItem(s.toString(), s, weekDays(s))
         }
         weeks = weeks + new
-    }
-
-    fun getEventsForDay(date: LocalDate): List<Event> {
-        val seed = date.dayOfMonth % 3
-        if (seed == 0) return emptyList()
-        return List(seed) { i ->
-            Event(
-                id = UUID.randomUUID().toString(),
-                date = date,
-                title = listOf("Chapter Meeting", "Social", "Study Hall")[i % 3],
-                start = LocalTime.of(18 + i, 0).coerceAtMost(LocalTime.of(23, 0)),
-                end = LocalTime.of(19 + i, 30).coerceAtMost(LocalTime.of(23, 59)),
-                location = listOf("House Lounge", "Annex", "Library")[i % 3],
-                description = "Auto-generated placeholder"
-            )
-        }
     }
 
     companion object {
