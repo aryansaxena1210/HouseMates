@@ -6,6 +6,7 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
+import com.example.androidexample.events.EventsActivity;
 
 import com.example.androidexample.R;
 
@@ -36,9 +37,12 @@ public class loginpage extends AppCompatActivity {
                     Toast.makeText(loginpage.this, "Please fill in both fields", Toast.LENGTH_SHORT).show();
                 } else {
                     //  login
-                    if (email.equals("admin@example.com") && password.equals("password123")) {
+                    if (email.equals("ed") && password.equals("12")) {
                         // Login successful
-                        Toast.makeText(loginpage.this, "Login successful", Toast.LENGTH_SHORT).show();
+                        Intent intent = new Intent(loginpage.this, EventsActivity.class);
+                        // Optional: prevent going back to login with the back button
+                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                        startActivity(intent);
 
                     } else {
                         // Invalid credentials
@@ -47,6 +51,7 @@ public class loginpage extends AppCompatActivity {
                 }
             }
         });
+
 
         // Sign Up button onClick listener
         //make the sign up page...?
