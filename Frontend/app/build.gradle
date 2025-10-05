@@ -1,4 +1,5 @@
-// build.gradle (Module: app)
+//build.gradle (Module:app)
+
 plugins {
     id 'com.android.application'
     id 'org.jetbrains.kotlin.android'
@@ -31,6 +32,7 @@ android {
         kotlinCompilerExtensionVersion '1.6.11'
     }
 
+    // Optional: tighten packaging; helps avoid META-INF clashes
     packaging {
         resources {
             excludes += ["/META-INF/{AL2.0,LGPL2.1}"]
