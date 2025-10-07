@@ -13,7 +13,7 @@ public class RetrofitInstance {
         }
         else {
             Retrofit retrofit = new Retrofit.Builder()
-                    .baseUrl("https://47ae75d0-6eff-4905-ae70-0a48536d0128.mock.pstmn.io")
+                    .baseUrl("http://coms-3090-038.class.las.iastate.edu:8080/")
                     .addConverterFactory(GsonConverterFactory.create())
                     .build();
             retrofitInstance = retrofit;
