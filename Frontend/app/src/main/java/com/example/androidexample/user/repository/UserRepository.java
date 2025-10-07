@@ -11,6 +11,6 @@ import retrofit2.http.GET;
 import retrofit2.http.POST;
 
 public interface UserRepository {
-    @POST("/login")
+    @POST("/user/login")
     Call<User> login(@Body UserLoginRequest user);
 }
