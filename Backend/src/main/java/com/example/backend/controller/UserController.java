@@ -1,9 +1,7 @@
 package com.example.backend.controller;
 
 
-import com.example.backend.model.user.User;
-import com.example.backend.model.user.UserLoginRequest;
-import com.example.backend.model.user.UserSignupRequest;
+import com.example.backend.model.user.*;
 import com.example.backend.repository.UserRepository;
 import org.springframework.web.bind.annotation.*;
 
@@ -21,7 +19,7 @@ public class UserController {
         this.userRepository = userRepository;
     }
 
-
+    //Create
     @PostMapping("/signup")
     public boolean createUser(@RequestBody UserSignupRequest request) {
         // Check if user already exists
@@ -46,6 +44,7 @@ public class UserController {
         return true;
     }
 
+    //Read
     @PostMapping("/login")
     public User getUser(@RequestBody UserLoginRequest request) {
         Optional<User> userOpt = userRepository.findByEmailAndPasswordHash(
@@ -83,7 +82,6 @@ public class UserController {
         userRepository.deleteById(id);
         return "User deleted successfully";
     }
-
 
 }
 

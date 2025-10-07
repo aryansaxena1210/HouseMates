@@ -1,3 +1,5 @@
+//settings.gradle (Project Settings)
+
 pluginManagement {
     repositories {
         google()
