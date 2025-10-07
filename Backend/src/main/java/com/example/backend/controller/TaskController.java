@@ -4,7 +4,9 @@ import com.example.backend.model.task.Task;
 import com.example.backend.model.task.TaskCreateRequest;
 import com.example.backend.model.task.TaskStatusUpdateRequest;
 import com.example.backend.model.task.TaskUpdateRequest;
+import com.example.backend.model.user.User;
 import com.example.backend.repository.TaskRepository;
+import com.example.backend.repository.UserRepository;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -13,12 +15,14 @@ import java.util.List;
 @RequestMapping("/tasks")
 public class TaskController {
     private final TaskRepository taskRepository;
+    private final UserRepository userRepository;
 
-    public TaskController(TaskRepository taskRepository) {
+    public TaskController(TaskRepository taskRepository, UserRepository userRepository) {
         this.taskRepository = taskRepository;
+        this.userRepository = userRepository;
     }
 
-    // CREATE
+    // CREATE (and assign to user(s))
     @PostMapping
     public Task createTask(@RequestBody TaskCreateRequest request) {
         Task task = new Task();
@@ -26,6 +30,12 @@ public class TaskController {
         task.setDueDate(request.getDueDate());
         task.setType(request.getType());
         task.setComplete(false); // new tasks default to incomplete
+
+        // assign to one user (or extend to multiple)
+        User user = userRepository.findById(request.getUserId())
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        task.getAssignedUsers().add(user);
+
         return taskRepository.save(task);
     }
 
@@ -63,6 +73,18 @@ public class TaskController {
                 .orElseThrow(() -> new RuntimeException("Task not found"));
 
         task.setComplete(request.getIsComplete());
+        return taskRepository.save(task);
+    }
+
+    // ASSIGN USER to TASK
+    @PostMapping("/{taskId}/assign/{userId}")
+    public Task assignUserToTask(@PathVariable Long taskId, @PathVariable Long userId) {
+        Task task = taskRepository.findById(taskId)
+                .orElseThrow(() -> new RuntimeException("Task not found"));
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        task.getAssignedUsers().add(user);
         return taskRepository.save(task);
     }
 

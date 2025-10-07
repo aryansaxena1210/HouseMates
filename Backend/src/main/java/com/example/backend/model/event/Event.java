@@ -1,19 +1,18 @@
 package com.example.backend.model.event;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
+import com.example.backend.model.user.User;
+import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NonNull;
 import lombok.Setter;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 
 @Getter
 @Setter
 @Entity
-public class   Event {
+public class Event {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -22,4 +21,7 @@ public class   Event {
     private LocalDateTime DateTime;
     private int Duration;
     private String Location;
+
+    @OneToOne
+    private User user;
 }
