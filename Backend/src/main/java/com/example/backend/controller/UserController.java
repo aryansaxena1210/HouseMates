@@ -5,10 +5,7 @@ import com.example.backend.model.user.User;
 import com.example.backend.model.user.UserLoginRequest;
 import com.example.backend.model.user.UserSignupRequest;
 import com.example.backend.repository.UserRepository;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import javax.swing.text.html.Option;
 import java.util.Optional;
@@ -33,8 +30,14 @@ public class UserController {
             throw new RuntimeException("User already exists with this email");
         }
 
+        //check for all properties
+        if(request.getEmail()==null || request.getName()==null || request.getPasswordHash()==null){
+            throw new RuntimeException("all 3 fields are needed");
+        }
+
         // Create and save new user
         User newUser = new User();
+
         newUser.setEmail(request.getEmail());
         newUser.setPasswordHash(request.getPasswordHash());
         newUser.setName(request.getName());
@@ -51,6 +54,36 @@ public class UserController {
 
         return userOpt.orElseThrow(() -> new RuntimeException("Invalid credentials"));
     }
+
+
+    @PutMapping("/{id}")
+    public User updateUser(@PathVariable Long id, @RequestBody UserSignupRequest request) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        if (request.getEmail() != null) {
+            user.setEmail(request.getEmail());
+        }
+        if (request.getName() != null) {
+            user.setName(request.getName());
+        }
+        if (request.getPasswordHash() != null) {
+            user.setPasswordHash(request.getPasswordHash());
+        }
+
+        return userRepository.save(user);
+    }
+
+    // DELETE USER
+    @DeleteMapping("/{id}")
+    public String deleteUser(@PathVariable Long id) {
+        if (!userRepository.existsById(id)) {
+            throw new RuntimeException("User not found");
+        }
+        userRepository.deleteById(id);
+        return "User deleted successfully";
+    }
+
 
 }
 
