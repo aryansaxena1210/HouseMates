@@ -7,6 +7,7 @@ import androidx.core.view.WindowCompat
 import androidx.compose.ui.graphics.toArgb
 import com.example.androidexample.events.ui.WeekScreen
 import com.example.androidexample.events.theme.HMColors
+import com.example.androidexample.ui.MainApp
 
 class EventsActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -17,7 +18,7 @@ class EventsActivity : ComponentActivity() {
         window.statusBarColor = HMColors.Dark.Bg100.toArgb()
 
         setContent {
-            WeekScreen()
+            MainApp()
         }
     }
 }

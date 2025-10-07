@@ -1,3 +1,5 @@
+
+
 package com.example.androidexample.user;
 
 import com.google.gson.annotations.SerializedName;
