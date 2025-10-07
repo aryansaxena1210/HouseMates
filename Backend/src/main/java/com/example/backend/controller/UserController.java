@@ -28,8 +28,14 @@ public class UserController {
             throw new RuntimeException("User already exists with this email");
         }
 
+        //check for all properties
+        if(request.getEmail()==null || request.getName()==null || request.getPasswordHash()==null){
+            throw new RuntimeException("all 3 fields are needed");
+        }
+
         // Create and save new user
         User newUser = new User();
+
         newUser.setEmail(request.getEmail());
         newUser.setPasswordHash(request.getPasswordHash());
         newUser.setName(request.getName());
@@ -48,23 +54,34 @@ public class UserController {
         return userOpt.orElseThrow(() -> new RuntimeException("Invalid credentials"));
     }
 
-    //Update
-    @PutMapping("/update")
-    public User updateUser(@RequestBody UserUpdateRequest request) {
-        User user = userRepository.findByEmail(request.getEmail()).orElseThrow(() -> new RuntimeException("Invalid credentials"));
-        if (request.getName() != null) {user.setName(request.getName());}
-        if (request.getPasswordHash() != null) {user.setPasswordHash(request.getPasswordHash());}
-        if (request.getEmail() != null) {user.setEmail(request.getEmail());}
 
-        userRepository.save(user);
-        return user;
+    @PutMapping("/{id}")
+    public User updateUser(@PathVariable Long id, @RequestBody UserSignupRequest request) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        if (request.getEmail() != null) {
+            user.setEmail(request.getEmail());
+        }
+        if (request.getName() != null) {
+            user.setName(request.getName());
+        }
+        if (request.getPasswordHash() != null) {
+            user.setPasswordHash(request.getPasswordHash());
+        }
+
+        return userRepository.save(user);
     }
 
-    //Delete
-    @DeleteMapping
-    public void deleteUser(@RequestBody UserDeletionRequest request) {
-        User user = userRepository.findByEmail(request.getEmail()).orElseThrow(() -> new RuntimeException("Invalid credentials"));
-        userRepository.deleteById(user.getId());
+    // DELETE USER
+    @DeleteMapping("/{id}")
+    public String deleteUser(@PathVariable Long id) {
+        if (!userRepository.existsById(id)) {
+            throw new RuntimeException("User not found");
+        }
+        userRepository.deleteById(id);
+        return "User deleted successfully";
     }
+
 }
 
