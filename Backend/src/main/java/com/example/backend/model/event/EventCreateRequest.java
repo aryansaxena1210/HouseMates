@@ -1,3 +1,5 @@
+//EventCreateRequest
+
 package com.example.backend.model.event;
 
 import lombok.Getter;

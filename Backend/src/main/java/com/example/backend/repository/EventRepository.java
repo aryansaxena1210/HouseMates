@@ -1,3 +1,5 @@
+//EventRepository
+
 package com.example.backend.repository;
 
 import com.example.backend.model.event.Event;
