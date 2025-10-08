@@ -28,7 +28,7 @@ import com.example.androidexample.events.theme.HMColors
 import com.example.androidexample.nav.Route
 
 @Composable
-fun MainApp() {
+fun MainApp(userName: String = "there") {
     val navController = rememberNavController()
     val backStack by navController.currentBackStackEntryAsState()
     val currentRoute = backStack?.destination?.route ?: Route.Events.path
@@ -45,7 +45,22 @@ fun MainApp() {
             composable(Route.Events.path) { WeekScreen() }
             composable(Route.Tasks.path) { PlaceholderScreen("Tasks") }       // TODO
             composable(Route.Messages.path) { PlaceholderScreen("Messages") } // TODO
-            composable(Route.Profile.path) { PlaceholderScreen("Profile") }   // TODO
+            composable(Route.Profile.path) {
+                // Show profile and navigate to settings when gear is tapped
+                com.example.androidexample.ui.profile.ProfileScreen(
+                    userName = userName,
+                    onSettingsClick = { navController.navigate(Route.Settings.path) }
+                )
+            }
+            composable(Route.Settings.path) {
+                com.example.androidexample.ui.settings.SettingsScreen(
+                    onDeleted = {
+                        // TODO: navigate to login activity or a Compose login route
+                        // For now you could just pop back to Profile:
+                        navController.popBackStack(Route.Profile.path, inclusive = false)
+                    }
+                )
+            }
         }
 
         FloatingNavBar(
@@ -85,14 +100,13 @@ private fun FloatingNavBar(
     containerColor: Color = HMColors.Dark.Bg200.copy(alpha = 0.95f),
     shape: Shape = MaterialTheme.shapes.extraLarge
 ) {
-    // Taller box so FAB can “float” above the 64dp bar
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(96.dp),                  // <-- give vertical room
+            .height(96.dp),
         contentAlignment = Alignment.BottomCenter
     ) {
-        // The pill bar, pinned to bottom
+
         Surface(
             color = containerColor,
             shape = shape,
@@ -102,7 +116,7 @@ private fun FloatingNavBar(
                 .zIndex(1f)
                 .widthIn(max = 560.dp)
                 .fillMaxWidth(0.92f)
-                .height(64.dp)               // <-- bar height
+                .height(64.dp)
         ) {
             Row(
                 Modifier
@@ -137,10 +151,10 @@ private fun FloatingNavBar(
             shape = CircleShape,
             elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 0.dp),
             modifier = Modifier
-                .zIndex(2f)                  // <-- above the bar
-                .size(62.dp)                 // perfect circle
-                .offset(y = (-0).dp)        // “float” over the bar edge
-                .shadow(12.dp, CircleShape)  // custom shadow for floating look
+                .zIndex(2f)
+                .size(62.dp)
+                .offset(y = (-0).dp)
+                .shadow(12.dp, CircleShape)
                 .align(Alignment.BottomCenter)
         ) {
             Text("+", style = MaterialTheme.typography.headlineMedium)
