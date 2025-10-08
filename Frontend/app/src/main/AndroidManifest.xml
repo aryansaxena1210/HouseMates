@@ -38,6 +38,9 @@
 
         <activity android:name=".events.EventsActivity" android:exported="false" />
 
+        <activity
+            android:name=".tasks.TasksXmlActivity"
+            android:exported="false" />
 
     </application>
 

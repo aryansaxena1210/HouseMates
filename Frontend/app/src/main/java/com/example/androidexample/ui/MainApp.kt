@@ -26,12 +26,16 @@ import androidx.navigation.compose.rememberNavController
 import com.example.androidexample.events.ui.WeekScreen
 import com.example.androidexample.events.theme.HMColors
 import com.example.androidexample.nav.Route
+import android.content.Intent
+import androidx.compose.ui.platform.LocalContext
+import com.example.androidexample.tasks.TasksXmlActivity
 
 @Composable
 fun MainApp(userName: String = "there") {
     val navController = rememberNavController()
     val backStack by navController.currentBackStackEntryAsState()
     val currentRoute = backStack?.destination?.route ?: Route.Events.path
+    val context = LocalContext.current
 
     Box(Modifier.fillMaxSize().background(HMColors.Dark.Background)) {
 
@@ -43,7 +47,6 @@ fun MainApp(userName: String = "there") {
                 .padding(bottom = 96.dp)
         ) {
             composable(Route.Events.path) { WeekScreen() }
-            composable(Route.Tasks.path) { PlaceholderScreen("Tasks") }       // TODO
             composable(Route.Messages.path) { PlaceholderScreen("Messages") } // TODO
             composable(Route.Profile.path) {
                 // Show profile and navigate to settings when gear is tapped
@@ -61,15 +64,23 @@ fun MainApp(userName: String = "there") {
                     }
                 )
             }
+
         }
 
         FloatingNavBar(
             selected = currentRoute,
             onSelect = { route ->
-                if (route != currentRoute) {
-                    navController.navigate(route) {
-                        launchSingleTop = true
-                        popUpTo(Route.Events.path) { inclusive = false }
+                when (route) {
+                    Route.Tasks.path -> {
+                        context.startActivity(Intent(context, TasksXmlActivity::class.java))
+                    }
+                    else -> {
+                        if (route != currentRoute) {
+                            navController.navigate(route) {
+                                launchSingleTop = true
+                                popUpTo(Route.Events.path) { inclusive = false }
+                            }
+                        }
                     }
                 }
             },
