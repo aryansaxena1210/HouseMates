@@ -44,7 +44,9 @@ public class EventController {
     // READ ALL
     @GetMapping
     public List<Event> getAllEvents() {
-        return eventRepository.findAll();
+        List<Event> events = eventRepository.findAll();
+        System.out.println(events);
+        return events;
     }
 
     // READ by ID

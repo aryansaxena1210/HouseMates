@@ -13,11 +13,6 @@ import java.util.Optional;
 
 @Repository
 public interface EventRepository extends JpaRepository<Event, Long> {
-    //Optional<Event> findById(Long id);
-
-    //List<Event> findByUser(User user);
-
-    List<Event> findAll();
 
     @EntityGraph(attributePaths = "user")
     Optional<Event> findById(Long id);
