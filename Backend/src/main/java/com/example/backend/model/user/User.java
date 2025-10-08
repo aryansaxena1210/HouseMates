@@ -1,10 +1,13 @@
 package com.example.backend.model.user;
 
+import com.example.backend.model.event.Event;
 import com.example.backend.model.task.Task;
 import com.fasterxml.jackson.annotation.JsonBackReference;
+import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
+import lombok.ToString;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -24,4 +27,10 @@ public class User {
     @ManyToMany(mappedBy = "assignedUsers")
     @JsonBackReference
     private List<Task> tasks = new ArrayList<>();
+
+    // One user -> many events (inverse side; pairs with Event.user)
+    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
+    @JsonBackReference("user-events")   // <- back-ref: when serializing User, omit events to break the loop
+    @ToString.Exclude
+    private List<Event> events = new ArrayList<>();
 }

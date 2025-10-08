@@ -1,71 +1,98 @@
-//EventController
-
 package com.example.backend.controller;
 
 import com.example.backend.model.event.Event;
 import com.example.backend.model.event.EventCreateRequest;
 import com.example.backend.model.event.EventUpdateRequest;
+import com.example.backend.model.user.User;
 import com.example.backend.repository.EventRepository;
+import com.example.backend.repository.UserRepository;
 import org.springframework.web.bind.annotation.*;
 
-import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Optional;
 
 @RestController
 @RequestMapping("/events")
 public class EventController {
 
     private final EventRepository eventRepository;
+    private final UserRepository userRepository;
 
-    public EventController(EventRepository eventRepository) {
+    public EventController(EventRepository eventRepository, UserRepository userRepository) {
         this.eventRepository = eventRepository;
+        this.userRepository = userRepository;
     }
 
-    //Create
+    // CREATE (with optional postedBy user)
     @PostMapping
-    public Event createEvent(@RequestBody EventCreateRequest request){
+    public Event createEvent(@RequestBody EventCreateRequest request) {
         Event event = new Event();
         event.setName(request.getEventName());
         event.setDescription(request.getEventDescription());
         event.setDateTime(request.getEventDateTime());
         event.setDuration(request.getEventDuration());
         event.setLocation(request.getEventLocation());
-        eventRepository.save(event);
-        return event;
+        System.out.println(request.getUserId());
+        // Assign user who posted it
+        if (request.getUserId() != null) {
+            User user = userRepository.findById(request.getUserId()).orElseThrow();
+            event.setUser(user);
+        }
 
+        return eventRepository.save(event);
     }
 
-    //Read all -suggestion by Aryan
+    // READ ALL
     @GetMapping
-    public List<Event> getAllEvents(){
+    public List<Event> getAllEvents() {
         return eventRepository.findAll();
     }
 
-    //Read
-    @GetMapping("/{ID}")
-    public Event getEvent(@PathVariable Long ID){
-        Optional<Event> event = eventRepository.findById(ID);
-        return event.orElseThrow(() -> new RuntimeException("Invalid event ID"));
+    // READ by ID
+    @GetMapping("/{id}")
+    public Event getEventById(@PathVariable Long id) {
+        return eventRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Event not found"));
     }
 
-    //Update
-    @PutMapping("/{ID}")
-    public Event updateEvent(@PathVariable Long ID, @RequestBody EventUpdateRequest request){
-        Event event = eventRepository.findById(ID).orElseThrow(() -> new RuntimeException("Invalid event ID"));
+    // UPDATE (full update)
+    @PutMapping("/{id}")
+    public Event updateEvent(@PathVariable Long id, @RequestBody EventUpdateRequest request) {
+        Event event = eventRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Event not found"));
 
-        if (!(request.getEventDescription().isEmpty())) event.setDescription(request.getEventDescription());
         if (request.getEventName() != null) event.setName(request.getEventName());
+        if (request.getEventDescription() != null) event.setDescription(request.getEventDescription());
         if (request.getEventDateTime() != null) event.setDateTime(request.getEventDateTime());
         if (request.getEventDuration() != 0) event.setDuration(request.getEventDuration());
         if (request.getEventLocation() != null) event.setLocation(request.getEventLocation());
-        eventRepository.save(event);
-        return event;
+        if (request.getUserId() != 0) event.setUser(userRepository.findById(request.getUserId()).orElseThrow());
+
+        return eventRepository.save(event);
     }
 
-    //Delete
-    @DeleteMapping("/{ID}")
-    public void deleteEvent(@PathVariable Long ID){
-        eventRepository.deleteById(ID);
+    // SET or CHANGE host (postedBy relation)
+    @PostMapping("/{eventId}/host/{userId}")
+    public Event assignHost(@PathVariable Long eventId, @PathVariable Long userId) {
+        Event event = eventRepository.findById(eventId)
+                .orElseThrow(() -> new RuntimeException("Event not found"));
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        event.setUser(user);
+        return eventRepository.save(event);
+    }
+
+    // LIST events posted by a user
+    @GetMapping("/posted/{userId}")
+    public List<Event> getEventsPostedBy(@PathVariable Long userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        return eventRepository.findByUser(user);
+    }
+
+    // DELETE
+    @DeleteMapping("/{id}")
+    public void deleteEvent(@PathVariable Long id) {
+        eventRepository.deleteById(id);
     }
 }
