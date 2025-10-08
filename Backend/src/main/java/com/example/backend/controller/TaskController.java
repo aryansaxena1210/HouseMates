@@ -32,9 +32,12 @@ public class TaskController {
         task.setComplete(false); // new tasks default to incomplete
 
         // assign to one user (or extend to multiple)
-        User user = userRepository.findById(request.getUserId())
-                .orElseThrow(() -> new RuntimeException("User not found"));
-        task.getAssignedUsers().add(user);
+
+        if(request.getUserId() != 0) {
+            User user = userRepository.findById(request.getUserId())
+                    .orElseThrow(() -> new RuntimeException("User not found"));
+            task.getAssignedUsers().add(user);
+        }
 
         return taskRepository.save(task);
     }

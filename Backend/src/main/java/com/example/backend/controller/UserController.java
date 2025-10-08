@@ -94,4 +94,9 @@ public class UserController {
                 .orElseThrow(() -> new RuntimeException("User not found"));
         return user.getTasks();
     }
+
+    @GetMapping()
+    public List<User> getAllUsers(){
+        return userRepository.findAll();
+    }
 }
