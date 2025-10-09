@@ -1,5 +1,6 @@
 package com.example.androidexample.ui
 
+import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -19,19 +20,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import androidx.compose.ui.platform.LocalContext
+import com.example.androidexample.events.ui.EventDetailScreen
 import com.example.androidexample.events.ui.WeekScreen
 import com.example.androidexample.events.theme.HMColors
 import com.example.androidexample.nav.Route
-import android.content.Intent
-import androidx.compose.ui.platform.LocalContext
-import androidx.navigation.NavType
-import androidx.navigation.navArgument
-import com.example.androidexample.tasks.TasksXmlActivity
-import com.example.androidexample.events.ui.EventDetailScreen
 
 @Composable
 fun MainApp(userName: String = "there") {
@@ -90,7 +89,8 @@ fun MainApp(userName: String = "there") {
             onSelect = { route ->
                 when (route) {
                     Route.Tasks.path -> {
-                        context.startActivity(Intent(context, TasksXmlActivity::class.java))
+                        // Launch TasksXmlActivity as a separate activity
+
                     }
                     else -> {
                         if (route != currentRoute) {
