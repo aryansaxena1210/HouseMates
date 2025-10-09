@@ -71,6 +71,9 @@ fun MainApp(userName: String = "there") {
                     }
                 )
             }
+            composable(Route.Tasks.path) {
+                com.example.androidexample.tasks.ui.TaskScreen()
+            }
 
             composable(
                 route = Route.EventDetail.path,
@@ -87,21 +90,29 @@ fun MainApp(userName: String = "there") {
         FloatingNavBar(
             selected = currentRoute,
             onSelect = { route ->
-                when (route) {
-                    Route.Tasks.path -> {
-                        // Launch TasksXmlActivity as a separate activity
-
-                    }
-                    else -> {
-                        if (route != currentRoute) {
-                            navController.navigate(route) {
-                                launchSingleTop = true
-                                popUpTo(Route.Events.path) { inclusive = false }
-                            }
-                        }
+                if (route != currentRoute) {
+                    navController.navigate(route) {
+                        launchSingleTop = true
+                        popUpTo(Route.Events.path) { inclusive = false }
                     }
                 }
             },
+//            onSelect = { route ->
+//                when (route) {
+//                    Route.Tasks.path -> {
+//                        // Launch TasksXmlActivity as a separate activity
+//
+//                    }
+//                    else -> {
+//                        if (route != currentRoute) {
+//                            navController.navigate(route) {
+//                                launchSingleTop = true
+//                                popUpTo(Route.Events.path) { inclusive = false }
+//                            }
+//                        }
+//                    }
+//                }
+//            },
             onAddClick = { /* TODO: open create flow later */ },
             modifier = Modifier
                 .align(Alignment.BottomCenter)

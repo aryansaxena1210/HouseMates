@@ -6,47 +6,66 @@ import androidx.lifecycle.viewModelScope
 import com.example.androidexample.tasks.data.TaskRepository
 import com.example.androidexample.tasks.model.Task
 import kotlinx.coroutines.launch
-import java.time.LocalDateTime
+import java.time.LocalDate
 
 class TaskViewModel(
     private val repo: TaskRepository = TaskRepository()
 ) : ViewModel() {
-    val tasks = mutableStateOf<List<Task>>(emptyList())
 
-    init {
-        refresh()
-    }
+    val tasks = mutableStateOf<List<Task>>(emptyList())
+    val loading = mutableStateOf(false)
+    val error = mutableStateOf<String?>(null)
+
+    init { refresh() }
 
     fun refresh() {
         viewModelScope.launch {
-            tasks.value = repo.getAll()
+            loading.value = true
+            error.value = null
+            runCatching { repo.fetchAll() }
+                .onSuccess { tasks.value = it }
+                .onFailure { error.value = it.message }
+            loading.value = false
         }
     }
 
-    fun addTask(title: String, description: String?, dueDateTime: LocalDateTime) {
+    fun create(taskName: String, dueDate: LocalDate?, type: String?) {
         viewModelScope.launch {
-            repo.addTask(title, description, dueDateTime)
-            refresh()
+            loading.value = true
+            runCatching { repo.create(taskName, dueDate, type) }
+                .onSuccess { refresh() }
+                .onFailure { error.value = it.message }
+            loading.value = false
         }
     }
 
-    fun deleteTask(id: String) {
+    fun toggleComplete(task: Task) {
         viewModelScope.launch {
-            repo.deleteTask(id)
-            refresh()
+            runCatching { repo.updateStatus(task.id, !task.isComplete) }
+                .onSuccess { refresh() }
+                .onFailure { error.value = it.message }
         }
     }
 
-    fun updateTask(task: Task) {
+    fun update(
+        id: String,
+        taskName: String? = null,
+        isComplete: Boolean? = null,
+        dueDate: LocalDate? = null,
+        type: String? = null
+    ) {
         viewModelScope.launch {
-            repo.updateTask(task)
-            refresh()
+            runCatching { repo.update(id, taskName, isComplete, dueDate, type) }
+                .onSuccess { refresh() }
+                .onFailure { error.value = it.message }
         }
     }
 
-    fun getTaskById(id: String, onFound: (Task?) -> Unit) {
+    fun delete(id: String) {
         viewModelScope.launch {
-            onFound(repo.getById(id))
+            runCatching { repo.delete(id) }
+                .onSuccess { refresh() }
+                .onFailure { error.value = it.message }
         }
     }
 }

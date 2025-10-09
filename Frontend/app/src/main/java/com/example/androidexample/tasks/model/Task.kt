@@ -1,10 +1,11 @@
 package com.example.androidexample.tasks.model
 
-import java.time.LocalDateTime
+import java.time.LocalDate
 
 data class Task(
     val id: String,
-    val title: String,
-    val description: String? = null,
-    val dueDateTime: LocalDateTime
+    val taskName: String,
+    val isComplete: Boolean,
+    val dueDate: LocalDate?,   // nullable
+    val type: String?
 )

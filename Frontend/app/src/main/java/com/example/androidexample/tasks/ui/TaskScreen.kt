@@ -12,41 +12,46 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.androidexample.tasks.theme.HMColors
 import com.example.androidexample.tasks.model.Task
-import java.time.LocalDateTime
+import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
 @Composable
 fun TaskScreen(
-    vm: TaskViewModel = androidx.lifecycle.viewmodel.compose.viewModel(),
-    onTaskClick: (Task) -> Unit = {}
+    vm: TaskViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
 ) {
     var showDialog by remember { mutableStateOf(false) }
 
-    Box(modifier = Modifier
-        .fillMaxSize()
-        .background(HMColors.Dark.Background)
-        .padding(16.dp)
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(HMColors.Dark.Background)
+            .padding(16.dp)
     ) {
-        Column {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Your Tasks", style = MaterialTheme.typography.headlineSmall.copy(color = HMColors.Dark.Text950))
+                Text("Your Tasks",
+                    style = MaterialTheme.typography.headlineSmall.copy(color = HMColors.Dark.Text950))
                 Button(
                     onClick = { showDialog = true },
                     colors = ButtonDefaults.buttonColors(containerColor = HMColors.Dark.Primary500)
-                ) {
-                    Text("Add Task", color = HMColors.Dark.Text50)
-                }
+                ) { Text("Add Task", color = HMColors.Dark.Text50) }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            if (vm.error.value != null) {
+                Text(vm.error.value!!, color = MaterialTheme.colorScheme.error)
+            }
 
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(vm.tasks.value) { task ->
-                    TaskCard(task, onClick = { onTaskClick(task) })
+                    TaskRow(
+                        task = task,
+                        onToggle = { vm.toggleComplete(task) },
+                        onDelete = { vm.delete(task.id) }
+                    )
                 }
             }
         }
@@ -54,8 +59,11 @@ fun TaskScreen(
         if (showDialog) {
             CreateTaskDialog(
                 onDismiss = { showDialog = false },
-                onCreate = { title, desc, date ->
-                    vm.addTask(title, desc, date)
+                onCreate = { name, type, dateStr ->
+                    val due = dateStr.takeIf { it.isNotBlank() }?.let {
+                        runCatching { LocalDate.parse(it, DateTimeFormatter.ISO_LOCAL_DATE) }.getOrNull()
+                    }
+                    vm.create(name, due, type.ifBlank { null })
                     showDialog = false
                 }
             )
@@ -64,23 +72,31 @@ fun TaskScreen(
 }
 
 @Composable
-private fun TaskCard(task: Task, onClick: () -> Unit) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = HMColors.Dark.Bg200),
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onClick() }
-    ) {
-        Column(modifier = Modifier.padding(12.dp)) {
-            Text(task.title, color = HMColors.Dark.Text950, style = MaterialTheme.typography.titleMedium)
-            task.description?.let {
-                Text(it, color = HMColors.Dark.Text900, style = MaterialTheme.typography.bodyMedium)
+private fun TaskRow(
+    task: Task,
+    onToggle: () -> Unit,
+    onDelete: () -> Unit
+) {
+    Card(colors = CardDefaults.cardColors(containerColor = HMColors.Dark.Bg200)) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(task.taskName, color = HMColors.Dark.Text950, style = MaterialTheme.typography.titleMedium)
+                val dueText = task.dueDate?.format(DateTimeFormatter.ISO_LOCAL_DATE) ?: "No due date"
+                val typeText = task.type ?: "—"
+                Text("Due: $dueText • Type: $typeText", color = HMColors.Dark.Text900)
             }
-            Text(
-                "Due: ${task.dueDateTime.format(DateTimeFormatter.ofPattern("MMM d, yyyy HH:mm"))}",
-                color = HMColors.Dark.Text900,
-                style = MaterialTheme.typography.bodySmall
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(if (task.isComplete) "Done" else "Open", color = HMColors.Dark.Text900)
+                Spacer(Modifier.width(8.dp))
+                Switch(checked = task.isComplete, onCheckedChange = { onToggle() })
+                Spacer(Modifier.width(8.dp))
+                Text("Delete", color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.clickable { onDelete() })
+            }
         }
     }
 }
@@ -88,51 +104,27 @@ private fun TaskCard(task: Task, onClick: () -> Unit) {
 @Composable
 private fun CreateTaskDialog(
     onDismiss: () -> Unit,
-    onCreate: (title: String, description: String?, dueDateTime: LocalDateTime) -> Unit
+    onCreate: (taskName: String, type: String, dueDateISO: String) -> Unit
 ) {
-    var title by remember { mutableStateOf("") }
-    var description by remember { mutableStateOf("") }
-    var hourText by remember { mutableStateOf("12") }
-    var minuteText by remember { mutableStateOf("00") }
+    var name by remember { mutableStateOf("") }
+    var type by remember { mutableStateOf("") }
+    var due by remember { mutableStateOf("") } // ISO "YYYY-MM-DD"
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Create Task") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Title") })
-                OutlinedTextField(value = description, onValueChange = { description = it }, label = { Text("Description (optional)") })
-
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = hourText,
-                        onValueChange = { hourText = it.filter { c -> c.isDigit() }.take(2) },
-                        label = { Text("Hour (0-23)") },
-                        modifier = Modifier.weight(1f)
-                    )
-                    OutlinedTextField(
-                        value = minuteText,
-                        onValueChange = { minuteText = it.filter { c -> c.isDigit() }.take(2) },
-                        label = { Text("Min (0-59)") },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
+                OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Task name") })
+                OutlinedTextField(value = type, onValueChange = { type = it }, label = { Text("Type (optional)") })
+                OutlinedTextField(value = due,  onValueChange = { due = it },  label = { Text("Due (YYYY-MM-DD)") })
             }
         },
         confirmButton = {
             TextButton(onClick = {
-                val h = hourText.toIntOrNull()?.coerceIn(0, 23) ?: 12
-                val m = minuteText.toIntOrNull()?.coerceIn(0, 59) ?: 0
-                val dueDate = LocalDateTime.now().withHour(h).withMinute(m)
-                onCreate(title.ifBlank { "Untitled Task" }, description.ifBlank { null }, dueDate)
-            }) {
-                Text("Create")
-            }
+                onCreate(name.ifBlank { "Untitled" }, type, due)
+            }) { Text("Create") }
         },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel")
-            }
-        }
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
     )
 }
