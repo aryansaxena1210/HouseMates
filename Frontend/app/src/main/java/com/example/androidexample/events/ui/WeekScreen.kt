@@ -37,6 +37,9 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.zIndex
 import androidx.compose.foundation.lazy.items
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 
 @OptIn(ExperimentalFoundationApi::class)
 
@@ -99,7 +102,8 @@ private fun CreateEventDialog(
 
 @Composable
 fun WeekScreen(
-    vm: WeekViewModel = viewModel()
+    vm: WeekViewModel = viewModel(),
+    onEventClick: (Event) -> Unit = {}
 ) {
     var headerHeightDp by remember { mutableStateOf(0.dp) }
     val density = LocalDensity.current
@@ -107,6 +111,17 @@ fun WeekScreen(
     val initialIndex = remember(vm.dailyData) { max(vm.dailyData.indexOf(vm.selectedDate), 0) }
     val pagerState = rememberPagerState(initialPage = initialIndex, pageCount = { pageCount })
     var showCreate by remember { mutableStateOf(false) }
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val obs = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                vm.refresh()        // pull latest list after update/delete
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(obs)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(obs) }
+    }
 
     LaunchedEffect(pagerState.currentPage) {
         if (pagerState.currentPage in vm.dailyData.indices) {
@@ -157,8 +172,9 @@ fun WeekScreen(
         ) { page ->
             val date = vm.dailyData[page]
             val events = vm.getEventsForDay(date)
-            DailySummaryPage(date, events)
+            DailySummaryPage(date, events, onEventClick)
         }
+
 
         CreateEventDialog(
             visible = showCreate,
@@ -328,7 +344,11 @@ private fun DayCell(
 }
 
 @Composable
-private fun DailySummaryPage(date: LocalDate, events: List<Event>) {
+private fun DailySummaryPage(
+    date: LocalDate,
+    events: List<Event>,
+    onEventClick: (Event) -> Unit
+) {
     val dayName = date.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault())
     val dateStr = date.format(DateTimeFormatter.ofPattern("MMMM d, yyyy"))
 
@@ -347,23 +367,23 @@ private fun DailySummaryPage(date: LocalDate, events: List<Event>) {
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 contentPadding = PaddingValues(vertical = 8.dp)
             ) {
-                items(events) { e -> EventCard(e) }
+                items(events) { e -> EventCard(e, onEventClick) }
             }
         }
     }
 }
 
 @Composable
-private fun EventCard(e: Event) {
+private fun EventCard(
+    e: Event,
+    onEventClick: (Event) -> Unit
+) {
     Card(
         colors = CardDefaults.cardColors(containerColor = HMColors.Dark.Bg200),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .clickable {
-                // TODO: Navigate or show details; for now log/print
-                android.util.Log.d("EventCard", "Clicked id=${e.id}, date=${e.date}")
-            }
+            .clickable { onEventClick(e) }
     ) {
         Column(Modifier.padding(12.dp)) {
             Text(

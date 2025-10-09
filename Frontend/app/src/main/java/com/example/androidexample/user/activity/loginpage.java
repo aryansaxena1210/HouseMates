@@ -31,75 +31,75 @@ public class loginpage extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        setContentView(R.layout.loginpage);
 
-        //http request related objects
+        // Retrofit
         Retrofit retrofit = RetrofitInstance.getInstance();
         UserRepository userRepository = retrofit.create(UserRepository.class);
 
 
-        setContentView(R.layout.loginpage); //
-        //  views
+        // Views
         editTextEmail = findViewById(R.id.editTextTextEmailAddress);
         editTextPassword = findViewById(R.id.editTextTextPassword);
         buttonLogin = findViewById(R.id.button);
         buttonSignUp = findViewById(R.id.buttonSignUp);
+        // Login button logic
+        buttonLogin.setOnClickListener(v -> {
+            String email = editTextEmail.getText().toString().trim();
+            String password = editTextPassword.getText().toString();
 
-        //  login button onClick listener
-        buttonLogin.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                String email = editTextEmail.getText().toString();
-                String password = editTextPassword.getText().toString();
-
-                // validation
-                if (email.isEmpty() || password.isEmpty()) {
-                    Toast.makeText(loginpage.this, "Please fill in both fields", Toast.LENGTH_SHORT).show();
-                } else {
-
-                    Call<User> loginCall = userRepository.login(
-                            new UserLoginRequest(email, password)
-                    );
-
-                    loginCall.enqueue(new Callback<User>() {
-                        @Override
-                        public void onResponse(Call<User> call, Response<User> response) {
-                            if (response.isSuccessful()) {
-                                User user = response.body();
-                                // ✅ Use the logged-in user data here
-                                Toast.makeText(loginpage.this, "login Successful", Toast.LENGTH_SHORT).show();
-                            } else {
-                                // ❌ Handle login error (e.g. wrong credentials)
-                                Toast.makeText(loginpage.this, "login NOT succ code: " + response.code(), Toast.LENGTH_SHORT).show();
-                            }
-                        }
-
-                        @Override
-                        public void onFailure(Call<User> call, Throwable t) {
-                            // ❌ Handle network or other errors
-                            Log.e("Login", "Error: " + t.getMessage());
-                        }
-                    });
-
-
-//                    //  login
-//                    if (email.equals("ed") && password.equals("12")) {
-//                        // Login successful
-//                        Intent intent = new Intent(loginpage.this, EventsActivity.class);
-//                        // Optional: prevent going back to login with the back button
-//                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-//                        startActivity(intent);
-//
-//                    } else {
-//                        // Send login request via Retrofit when the user clicks login
-//                        loginUser(email, password);
-//                    }
-                }
+            if (email.isEmpty() || password.isEmpty()) {
+                Toast.makeText(loginpage.this, "Please fill in both fields", Toast.LENGTH_SHORT).show();
+                return;
             }
+
+            Toast.makeText(loginpage.this, "Logging in...", Toast.LENGTH_SHORT).show();
+
+            Call<User> call = userRepository.login(new UserLoginRequest(email, password));
+            call.enqueue(new Callback<User>() {
+                @Override
+                public void onResponse(Call<User> c, Response<User> response) {
+                    if (!response.isSuccessful() || response.body() == null) {
+                        Toast.makeText(loginpage.this, "Login failed: " + response.code(), Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+
+                    User user = response.body();
+
+                    // Convert id (int or long) to Long
+                    Long idAsLong = Long.valueOf(user.getId());
+
+                    // Save to global session
+                    com.example.androidexample.user.UserSession.userId = idAsLong;
+                    com.example.androidexample.user.UserSession.userName = user.getName();
+                    com.example.androidexample.user.UserSession.userEmail = user.getEmail();
+
+                    Toast.makeText(loginpage.this, "Login Successful", Toast.LENGTH_SHORT).show();
+
+                    // Navigate to Events screen and pass username
+                    Intent intent = new Intent(loginpage.this, EventsActivity.class);
+                    String displayName = user.getName() != null ? user.getName() : user.getEmail();
+                    intent.putExtra("user_name", displayName);
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                    startActivity(intent);
+                }
+
+                @Override
+                public void onFailure(Call<User> c, Throwable t) {
+                    Log.e("Login", "Error: " + t.getMessage());
+                    Toast.makeText(loginpage.this, "Request failed: " + t.getMessage(), Toast.LENGTH_SHORT).show();
+                }
+            });
+        });
+
+        // Sign Up button logic
+        buttonSignUp.setOnClickListener(v -> {
+            Intent intent = new Intent(loginpage.this, SignUp.class);
+            startActivity(intent);
         });
 
 
         // Sign Up button onClick listener
-        //make the sign up page...?
         buttonSignUp.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -135,7 +135,7 @@ public class loginpage extends AppCompatActivity {
                         Toast.makeText(getApplicationContext(), "Login Successful: " + user.getEmail(), Toast.LENGTH_SHORT).show();
                     }
                 } else {
-                    // If login failed (e.g., invalid credentials)
+                    // If login failed
                     Toast.makeText(getApplicationContext(), "Login Failed: " + response.message(), Toast.LENGTH_SHORT).show();
                 }
             }

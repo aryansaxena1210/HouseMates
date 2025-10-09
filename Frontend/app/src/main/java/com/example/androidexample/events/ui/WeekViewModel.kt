@@ -17,6 +17,9 @@ import androidx.lifecycle.viewModelScope
 import com.example.androidexample.events.data.EventRepository
 import com.example.androidexample.events.util.*
 import kotlinx.coroutines.launch
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 
 
 data class WeekListItem(
@@ -73,9 +76,7 @@ class WeekViewModel(
                     durationMinutes
                 )
             }.onSuccess {
-                // Refresh list so UI shows it
                 refresh()
-                // Also ensure we stay on that date page
                 onDayPressed(date)
             }
         }

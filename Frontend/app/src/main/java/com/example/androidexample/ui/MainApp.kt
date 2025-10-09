@@ -26,12 +26,19 @@ import androidx.navigation.compose.rememberNavController
 import com.example.androidexample.events.ui.WeekScreen
 import com.example.androidexample.events.theme.HMColors
 import com.example.androidexample.nav.Route
+import android.content.Intent
+import androidx.compose.ui.platform.LocalContext
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
+import com.example.androidexample.tasks.TasksXmlActivity
+import com.example.androidexample.events.ui.EventDetailScreen
 
 @Composable
 fun MainApp(userName: String = "there") {
     val navController = rememberNavController()
     val backStack by navController.currentBackStackEntryAsState()
     val currentRoute = backStack?.destination?.route ?: Route.Events.path
+    val context = LocalContext.current
 
     Box(Modifier.fillMaxSize().background(HMColors.Dark.Background)) {
 
@@ -42,23 +49,38 @@ fun MainApp(userName: String = "there") {
                 .fillMaxSize()
                 .padding(bottom = 96.dp)
         ) {
-            composable(Route.Events.path) { WeekScreen() }
-            composable(Route.Tasks.path) { PlaceholderScreen("Tasks") }       // TODO
-            composable(Route.Messages.path) { PlaceholderScreen("Messages") } // TODO
+            composable(Route.Events.path) {
+                WeekScreen(onEventClick = { e ->
+                    android.util.Log.d("WeekScreen", "Clicked event ${e.id}")
+                    navController.navigate(Route.EventDetail.build(e.id))
+                })
+            }
+
+            composable(Route.Messages.path) { PlaceholderScreen("Messages") }
+
             composable(Route.Profile.path) {
-                // Show profile and navigate to settings when gear is tapped
                 com.example.androidexample.ui.profile.ProfileScreen(
                     userName = userName,
                     onSettingsClick = { navController.navigate(Route.Settings.path) }
                 )
             }
+
             composable(Route.Settings.path) {
                 com.example.androidexample.ui.settings.SettingsScreen(
                     onDeleted = {
-                        // TODO: navigate to login activity or a Compose login route
-                        // For now you could just pop back to Profile:
                         navController.popBackStack(Route.Profile.path, inclusive = false)
                     }
+                )
+            }
+
+            composable(
+                route = Route.EventDetail.path,
+                arguments = listOf(navArgument("eventId") { type = NavType.StringType })
+            ) { backStackEntry ->
+                val eventId = backStackEntry.arguments?.getString("eventId") ?: return@composable
+                EventDetailScreen(
+                    eventId = eventId,
+                    onBack = { navController.popBackStack() }
                 )
             }
         }
@@ -66,10 +88,17 @@ fun MainApp(userName: String = "there") {
         FloatingNavBar(
             selected = currentRoute,
             onSelect = { route ->
-                if (route != currentRoute) {
-                    navController.navigate(route) {
-                        launchSingleTop = true
-                        popUpTo(Route.Events.path) { inclusive = false }
+                when (route) {
+                    Route.Tasks.path -> {
+                        context.startActivity(Intent(context, TasksXmlActivity::class.java))
+                    }
+                    else -> {
+                        if (route != currentRoute) {
+                            navController.navigate(route) {
+                                launchSingleTop = true
+                                popUpTo(Route.Events.path) { inclusive = false }
+                            }
+                        }
                     }
                 }
             },
@@ -143,7 +172,6 @@ private fun FloatingNavBar(
             }
         }
 
-        // FAB is layered ABOVE the bar and independently positioned
         FloatingActionButton(
             onClick = onAddClick,
             containerColor = HMColors.Dark.Primary500,

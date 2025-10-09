@@ -6,4 +6,8 @@ sealed class Route(val path: String) {
     data object Messages : Route("messages")
     data object Profile  : Route("profile")
     data object Settings : Route("settings")
+
+    data object EventDetail : Route("event/{eventId}") {
+        fun build(eventId: String) = "event/$eventId"
+    }
 }
