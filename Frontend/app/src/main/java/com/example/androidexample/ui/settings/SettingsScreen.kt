@@ -8,7 +8,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.TextFieldDefaults
 import com.example.androidexample.events.theme.HMColors
+import androidx.compose.material3.OutlinedTextFieldDefaults
+
 @Composable
 fun SettingsScreen(onDeleted: () -> Unit = {}) {
     val vm: SettingsViewModel = viewModel()
@@ -29,9 +33,18 @@ fun SettingsScreen(onDeleted: () -> Unit = {}) {
         OutlinedTextField(
             value = state.userId?.toString() ?: "",
             onValueChange = { vm.onUserIdChange(it) },
-            label = { Text("User ID") },
+            label = { Text("USER ID", color = Color.White) },
             singleLine = true,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedTextColor = Color.White,
+                unfocusedTextColor = Color.White,
+                cursorColor = Color.White,
+                focusedBorderColor = Color.White,
+                unfocusedBorderColor = Color.Gray,
+                focusedLabelColor = Color.White,
+                unfocusedLabelColor = Color.White
+            )
         )
 
         Spacer(Modifier.height(12.dp))
@@ -59,7 +72,7 @@ fun SettingsScreen(onDeleted: () -> Unit = {}) {
         OutlinedTextField(
             value = state.password,
             onValueChange = vm::onPasswordChange,
-            label = { Text("New Password (optional)") },
+            label = { Text("New Password") },
             singleLine = true,
             visualTransformation = PasswordVisualTransformation(),
             modifier = Modifier.fillMaxWidth()

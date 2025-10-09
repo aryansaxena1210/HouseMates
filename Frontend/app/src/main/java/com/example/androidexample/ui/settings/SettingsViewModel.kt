@@ -29,7 +29,6 @@ class SettingsViewModel : ViewModel() {
     private val _state = MutableStateFlow(SettingsUiState())
     val state = _state.asStateFlow()
 
-    // ✅ you call this from LaunchedEffect in SettingsScreen
     fun loadUser() {
         _state.value = _state.value.copy(
             userId   = UserSession.userId,
