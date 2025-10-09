@@ -1,20 +1,36 @@
 package com.example.backend.model.user;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
+import com.example.backend.model.event.Event;
+import com.example.backend.model.task.Task;
+import com.fasterxml.jackson.annotation.JsonBackReference;
+import com.fasterxml.jackson.annotation.JsonManagedReference;
+import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
+import lombok.ToString;
 
-@Setter
+import java.util.ArrayList;
+import java.util.List;
+
 @Getter
+@Setter
 @Entity
 public class User {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
     private String name;
     private String email;
     private String passwordHash;
+
+    @ManyToMany(mappedBy = "assignedUsers")
+    @JsonBackReference
+    private List<Task> tasks = new ArrayList<>();
+
+    // One user -> many events (inverse side; pairs with Event.user)
+    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
+    @JsonBackReference("user-events")   // <- back-ref: when serializing User, omit events to break the loop
+    @ToString.Exclude
+    private List<Event> events = new ArrayList<>();
 }
