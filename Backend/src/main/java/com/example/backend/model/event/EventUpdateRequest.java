@@ -15,4 +15,5 @@ public class EventUpdateRequest {
     private String eventLocation;
     private LocalDateTime eventDateTime;
     private int eventDuration;
+    private long userId;
 }
