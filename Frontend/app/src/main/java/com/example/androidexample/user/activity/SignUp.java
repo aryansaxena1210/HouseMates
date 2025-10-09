@@ -53,7 +53,6 @@ public class SignUp extends AppCompatActivity {
                 }
 
                 // For now, sending password as plain text for password_hash field
-                // You can hash later
                 UserRegisterRequest request = new UserRegisterRequest(email, password, name);
 
                 Call<Boolean> registerCall = userRepository.register(request);

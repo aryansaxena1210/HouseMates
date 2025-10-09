@@ -100,7 +100,6 @@ public class loginpage extends AppCompatActivity {
 
 
         // Sign Up button onClick listener
-        //make the sign up page...?
         buttonSignUp.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -136,7 +135,7 @@ public class loginpage extends AppCompatActivity {
                         Toast.makeText(getApplicationContext(), "Login Successful: " + user.getEmail(), Toast.LENGTH_SHORT).show();
                     }
                 } else {
-                    // If login failed (e.g., invalid credentials)
+                    // If login failed
                     Toast.makeText(getApplicationContext(), "Login Failed: " + response.message(), Toast.LENGTH_SHORT).show();
                 }
             }

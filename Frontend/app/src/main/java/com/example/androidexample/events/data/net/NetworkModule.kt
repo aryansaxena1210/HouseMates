@@ -8,7 +8,7 @@ import retrofit2.Retrofit
 import retrofit2.converter.moshi.MoshiConverterFactory
 
 object NetworkModule {
-    const val BASE_URL = "http://10.0.2.2:8080/"
+    const val BASE_URL = "http://coms-3090-038.class.las.iastate.edu:8080/"
 
     private val moshi = Moshi.Builder()
         .addLast(KotlinJsonAdapterFactory())

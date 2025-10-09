@@ -17,7 +17,6 @@ class EventsActivity : ComponentActivity() {
         WindowCompat.setDecorFitsSystemWindows(window, true)
         window.statusBarColor = HMColors.Dark.Bg100.toArgb()
 
-        // ✅ Read the name from intent or from UserSession as a fallback
         val userName = intent.getStringExtra("user_name") ?: UserSession.userName ?: "there"
 
         setContent {

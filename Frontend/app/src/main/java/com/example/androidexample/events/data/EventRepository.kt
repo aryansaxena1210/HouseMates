@@ -11,21 +11,21 @@ class EventRepository(
 ) {
     private val isoFormatter = DateTimeFormatter.ISO_LOCAL_DATE_TIME
 
-    suspend fun fetchAll(): List<Event> {
-        val dtos = api.getAllEvents()
-        return dtos.mapNotNull { dto ->
-            val ldt = dto.dateTime?.let { LocalDateTime.parse(it, isoFormatter) } ?: return@mapNotNull null
-            Event(
-                id = (dto.id ?: 0L).toString(),
-                date = ldt.toLocalDate(),
-                title = dto.name ?: "(Untitled)",
-                start = ldt.toLocalTime(),
-                end = dto.duration?.let { ldt.plusMinutes(it.toLong()).toLocalTime() },
-                location = dto.location,
-                description = dto.description
-            )
-        }
+    private fun dtoToEvent(dto: EventDto): Event? {
+        val ldt = dto.dateTime?.let { LocalDateTime.parse(it, isoFormatter) } ?: return null
+        return Event(
+            id = (dto.id ?: 0L).toString(),
+            date = ldt.toLocalDate(),
+            title = dto.name ?: "(Untitled)",
+            start = ldt.toLocalTime(),
+            end = dto.duration?.let { ldt.plusMinutes(it.toLong()).toLocalTime() },
+            location = dto.location,
+            description = dto.description
+        )
     }
+
+    suspend fun fetchAll(): List<Event> =
+        api.getAllEvents().mapNotNull(::dtoToEvent)
 
     suspend fun create(
         title: String,
@@ -46,16 +46,34 @@ class EventRepository(
                 eventDuration = durationMinutes
             )
         )
-        // map back to UI model
-        val createdLdt = LocalDateTime.parse(created.dateTime, isoFormatter)
-        return Event(
-            id = (created.id ?: 0L).toString(),
-            date = createdLdt.toLocalDate(),
-            title = created.name ?: title,
-            start = createdLdt.toLocalTime(),
-            end = created.duration?.let { createdLdt.plusMinutes(it.toLong()).toLocalTime() },
-            location = created.location,
-            description = created.description
+        return dtoToEvent(created)!!
+    }
+
+    suspend fun getById(id: String): Event? =
+        api.getEvent(id.toLong()).let(::dtoToEvent)
+
+    suspend fun update(
+        id: String,
+        title: String,
+        description: String?,
+        location: String?,
+        dateTime: LocalDateTime,
+        durationMinutes: Int
+    ): Event {
+        val updated = api.updateEvent(
+            id.toLong(),
+            EventUpdateRequest(
+                eventName = title,
+                eventDescription = description,
+                eventLocation = location,
+                eventDateTime = dateTime.format(isoFormatter),
+                eventDuration = durationMinutes
+            )
         )
+        return dtoToEvent(updated)!!
+    }
+
+    suspend fun delete(id: String) {
+        api.deleteEvent(id.toLong())
     }
 }
