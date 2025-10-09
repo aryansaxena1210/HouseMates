@@ -5,28 +5,27 @@ import com.example.backend.model.user.*;
 import com.example.backend.repository.UserRepository;
 import org.springframework.web.bind.annotation.*;
 
-import javax.swing.text.html.Option;
+import java.util.List;
 import java.util.Optional;
 
 @RestController
-@RequestMapping("/user")
+@RequestMapping("/users")
 public class UserController {
 
     private final UserRepository userRepository;
 
     public UserController(UserRepository userRepository) {
-        //inject the user repository only when the constructor is called
         this.userRepository = userRepository;
     }
 
-    //Create
+
     @PostMapping("/signup")
     public boolean createUser(@RequestBody UserSignupRequest request) {
-        // Check if user already exists
         Optional<User> existingUser = userRepository.findByEmail(request.getEmail());
         if (existingUser.isPresent()) {
             throw new RuntimeException("User already exists with this email");
         }
+
 
         //check for all properties
         if(request.getEmail()==null || request.getName()==null || request.getPasswordHash()==null){
@@ -46,12 +45,10 @@ public class UserController {
 
     //Read
     @PostMapping("/login")
-    public User getUser(@RequestBody UserLoginRequest request) {
-        Optional<User> userOpt = userRepository.findByEmailAndPasswordHash(
+    public User loginUser(@RequestBody UserLoginRequest request) {
+        return userRepository.findByEmailAndPasswordHash(
                 request.getEmail(), request.getPasswordHash()
-        );
-
-        return userOpt.orElseThrow(() -> new RuntimeException("Invalid credentials"));
+        ).orElseThrow(() -> new RuntimeException("Invalid credentials"));
     }
 
 
@@ -83,5 +80,23 @@ public class UserController {
         return "User deleted successfully";
     }
 
-}
+    // READ by ID
+    @GetMapping("/{id}")
+    public User getUserById(@PathVariable Long id) {
+        return userRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+    }
 
+    // GET USER TASKS
+    @GetMapping("/{id}/tasks")
+    public List<com.example.backend.model.task.Task> getUserTasks(@PathVariable Long id) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        return user.getTasks();
+    }
+
+    @GetMapping()
+    public List<User> getAllUsers(){
+        return userRepository.findAll();
+    }
+}
