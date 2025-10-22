@@ -58,6 +58,10 @@ public class UserController {
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
         if (request.getEmail() != null) {
+            Optional<User> temp = userRepository.findByEmail(request.getEmail());
+            if(temp.isPresent()){
+                throw new RuntimeException("Cannot change email as an account with same email is already present");
+            }
             user.setEmail(request.getEmail());
         }
         if (request.getName() != null) {
