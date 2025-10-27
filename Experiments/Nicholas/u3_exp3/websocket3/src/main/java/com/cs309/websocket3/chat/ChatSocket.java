@@ -50,8 +50,13 @@ public class ChatSocket {
 	@OnOpen
 	public void onOpen(Session session, @PathParam("username") String username) 
       throws IOException {
+        logger.info("[onOpen] " + username);
 
-		logger.info("Entered into Open");
+        if (usernameSessionMap.containsKey(username)) {
+            System.out.println(session);
+            session.getBasicRemote().sendText("Username already exists");
+            session.close();
+        }
 
     // store connecting user information
 		sessionUsernameMap.put(session, username);
@@ -81,45 +86,57 @@ public class ChatSocket {
         }
 
         if (message.startsWith(".Roulette")) {
-            Random rand = new Random();
-            int result = rand.nextInt(38);
-            boolean winner = false;
-            boolean pass = false;
+            // strip command
+            String betRaw = message.substring(".Roulette".length()).trim().toLowerCase();
 
-            message.concat("Roulette ");
+            // validate bet
+            boolean isColorBet = betRaw.equals("red") || betRaw.equals("black") || betRaw.equals("green");
+            boolean isZeroZero = betRaw.equals("00");
+            boolean isNumberBet = false;
+            int betNum = -1;
 
-            if (message.equals("black")) {
-                if (result>0&&result<38&&result%2==0) {
-                    broadcast(username + " just won roulette, go gamble your life savings");
-                    winner = true;
-                }
-                pass = true;
-            }
-            else if (message.equals("red")&&pass==false) {
-                if (result>0&&result<38&&result%2==1) {
-                    broadcast(username + " just won roulette, go gamble your life savings");
-                    winner = true;
-                }
-                pass = true;
-            }
-            else if (pass==false) {
+            if (!isColorBet && !isZeroZero) {
                 try {
-                    int tmp = Integer.parseInt(message);
-                    if ((result == 0 && tmp==0) || (result == 38 && tmp==00) || (result == tmp)) {
-                        broadcast(username + " just won roulette, go gamble your life savings");
-                        winner = true;
-                    }
-                }
-                catch (Exception e) {
-                    broadcast("Invalid Roulette Message | Format is as follows: .Roulette {color or number}");
+                    betNum = Integer.parseInt(betRaw);
+                    isNumberBet = (betNum >= 0 && betNum <= 36);
+                } catch (NumberFormatException ignore) {
+                    // not a number; leave isNumberBet=false
                 }
             }
-            else{
-                broadcast(username + " just lost... what a loser, go gamble it back");
+
+            if (!(isColorBet || isZeroZero || isNumberBet)) {
+                broadcast(username + ": [roulette] Invalid bet. Usage: .Roulette {red|black|green|0|00|1..36}");
+                return;
+            }
+
+            // spin wheel: 0..37 where 37 == "00"
+            Random rand = new Random();
+            int spin = rand.nextInt(38);
+
+            String landedNumber = (spin == 0) ? "0" : (spin == 37) ? "00" : String.valueOf(spin);
+            String landedColor  = (spin == 0 || spin == 37) ? "green"
+                    : isRed(spin) ? "red" : "black";
+
+            broadcast("[roulette] Spinning... landed on " + landedNumber + " (" + landedColor + ")");
+
+            boolean win = false;
+            if (isColorBet) {
+                win = betRaw.equals(landedColor);
+            } else if (isZeroZero) {
+                win = (spin == 37);
+            } else { // numeric bet 0..36
+                win = (spin != 37 && betNum == spin); // spin==37 means "00", not a number
+            }
+
+            if (win) {
+                broadcast("[roulette] " + username + " WON! 🎉");
+            } else {
+                broadcast("[roulette] " + username + " lost. Try again!");
             }
         }
 
-    // Direct message to a user using the format "@username <message>"
+
+        // Direct message to a user using the format "@username <message>"
 		if (message.startsWith("@")) {
 			String destUsername = message.split(" ")[0].substring(1); 
 
@@ -210,6 +227,15 @@ public class ChatSocket {
                 broadcast(message.getUserName() + ": " + message.getContent() + " \t " +message.getSent() + "\n");
             }
         }
+    }
+
+    // American roulette RED numbers
+    private static final java.util.Set<Integer> REDS = java.util.Set.of(
+            1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36
+    );
+
+    private static boolean isRed(int n) {
+        return REDS.contains(n); // valid only for 1..36; caller handles 0/00
     }
 
 } // end of Class
