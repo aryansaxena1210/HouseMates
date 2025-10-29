@@ -1,14 +1,12 @@
 package com.example.backend.websocket;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Hashtable;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
-import jakarta.websocket.OnClose;
-import jakarta.websocket.OnError;
-import jakarta.websocket.OnMessage;
-import jakarta.websocket.OnOpen;
-import jakarta.websocket.Session;
+import jakarta.websocket.*;
 import jakarta.websocket.server.PathParam;
 import jakarta.websocket.server.ServerEndpoint;
 
@@ -33,60 +31,45 @@ import org.springframework.stereotype.Component;
 @ServerEndpoint("/chat/{username}")
 @Component
 public class ChatServer {
+    private static final Logger logger = LoggerFactory.getLogger(ChatServer.class);
 
-    // Store all socket session and their corresponding username
-    // Two maps for the ease of retrieval by key
-    private static Map < Session, String > sessionUsernameMap = new Hashtable < > ();
-    private static Map < String, Session > usernameSessionMap = new Hashtable < > ();
+    // Make these concurrent-safe
+    private static final Map<Session, String> sessionUsernameMap = new ConcurrentHashMap<>();
+    private static final Map<String, Session> usernameSessionMap = new ConcurrentHashMap<>();
 
-    // server side logger
-    private final Logger logger = LoggerFactory.getLogger(ChatServer.class);
-
-    /**
-     * This method is called when a new WebSocket connection is established.
-     *
-     * @param session represents the WebSocket session for the connected user.
-     * @param username username specified in path parameter.
-     */
     @OnOpen
     public void onOpen(Session session, @PathParam("username") String username) throws IOException {
+        // Reject new connections during maintenance
+        MaintenanceState ms = SpringContext.getBean(MaintenanceState.class);
+        if (ms.isOn()) {
+            sendMessageToPArticularUser(username, "Maintenance is currently on, please try again later.");
+            session.close(new CloseReason(CloseReason.CloseCodes.SERVICE_RESTART, "Maintenance"));
+            return;
+        }
 
-        // server side log
-        logger.info("[onOpen] " + username);
-
-        // Handle the case of a duplicate username
         if (usernameSessionMap.containsKey(username)) {
             session.getBasicRemote().sendText("Username already exists");
             session.close();
+            return;
         }
-        else {
-            // map current session with username
-            sessionUsernameMap.put(session, username);
 
-            // map current username with session
-            usernameSessionMap.put(username, session);
-
-            // send to the user joining in
-            sendMessageToPArticularUser(username, "Welcome to the chat server, "+username);
-
-            // send to everyone in the chat
-            broadcast("User: " + username + " has Joined the Chat");
-        }
+        sessionUsernameMap.put(session, username);
+        usernameSessionMap.put(username, session);
+        sendMessageToPArticularUser(username, "Welcome " + username);
+        broadcast(username + " joined");
     }
 
-    /**
-     * Handles incoming WebSocket messages from a client.
-     *
-     * @param session The WebSocket session representing the client's connection.
-     * @param message The message received from the client.
-     */
     @OnMessage
     public void onMessage(Session session, String message) throws IOException {
+        // If maintenance toggled ON after connection, refuse chat
+        if (SpringContext.getBean(MaintenanceState.class).isOn()) {
+            session.close(new CloseReason(
+                    CloseReason.CloseCodes.SERVICE_RESTART, "Maintenance"));
+            return;
+        }
 
-        // get the username by session
         String username = sessionUsernameMap.get(session);
 
-        // server side log
         logger.info("[onMessage] " + username + ": " + message);
 
         // Direct message to a user using the format "@username <message>"
@@ -108,36 +91,22 @@ public class ChatServer {
         else { // Message to whole chat
             broadcast(username + ": " + message);
         }
+
     }
 
-    /**
-     * Handles the closure of a WebSocket connection.
-     *
-     * @param session The WebSocket session that is being closed.
-     */
     @OnClose
-    public void onClose(Session session) throws IOException {
-
-        // get the username from session-username mapping
-        String username = sessionUsernameMap.get(session);
+    public void onClose(Session session) {
+        String username = sessionUsernameMap.remove(session);
+        if (username != null) usernameSessionMap.remove(username);
 
         // server side log
         logger.info("[onClose] " + username);
 
-        // remove user from memory mappings
-        sessionUsernameMap.remove(session);
-        usernameSessionMap.remove(username);
-
         // send the message to chat
         broadcast(username + " disconnected");
+
     }
 
-    /**
-     * Handles WebSocket errors that occur during the connection.
-     *
-     * @param session   The WebSocket session where the error occurred.
-     * @param throwable The Throwable representing the error condition.
-     */
     @OnError
     public void onError(Session session, Throwable throwable) {
 
@@ -148,12 +117,7 @@ public class ChatServer {
         logger.info("[onError]" + username + ": " + throwable.getMessage());
     }
 
-    /**
-     * Sends a message to a specific user in the chat (DM).
-     *
-     * @param username The username of the recipient.
-     * @param message  The message to be sent.
-     */
+    // ---- broadcast helpers (unchanged) ----
     private void sendMessageToPArticularUser(String username, String message) {
         try {
             usernameSessionMap.get(username).getBasicRemote().sendText(message);
@@ -162,11 +126,6 @@ public class ChatServer {
         }
     }
 
-    /**
-     * Broadcasts a message to all users in the chat.
-     *
-     * @param message The message to be broadcasted to all users.
-     */
     private void broadcast(String message) {
         sessionUsernameMap.forEach((session, username) -> {
             try {
@@ -175,5 +134,18 @@ public class ChatServer {
                 logger.info("[Broadcast Exception] " + e.getMessage());
             }
         });
+    }
+
+
+    // ---- NEW: kick everyone right now ----
+    public static void disconnectAll(String reason) {
+        // Close reason text max ~123 bytes per RFC 6455 → keep it short
+        CloseReason cr = new CloseReason(CloseReason.CloseCodes.SERVICE_RESTART, reason);
+        // Copy to avoid ConcurrentModification while closing
+        for (Session s : new ArrayList<>(sessionUsernameMap.keySet())) {
+            try { if (s.isOpen()) s.close(cr); } catch (IOException ignored) {}
+        }
+        sessionUsernameMap.clear();
+        usernameSessionMap.clear();
     }
 }
