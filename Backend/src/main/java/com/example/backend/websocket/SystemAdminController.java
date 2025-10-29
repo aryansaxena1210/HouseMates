@@ -3,6 +3,9 @@ package com.example.backend.websocket;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.HashMap;
+import java.util.Map;
+
 @RestController
 @RequestMapping("/admin/system")
 public class SystemAdminController {
@@ -27,6 +30,10 @@ public class SystemAdminController {
         return ResponseEntity.ok().build();
     }
 
-    @GetMapping("/maintenance")
-    public String status() { return ms.isOn() ? "ON" : "OFF"; }
+    @GetMapping("/maintenance/status")
+    public ResponseEntity<Map<String, Object>> getStatus() {
+        Map<String, Object> response = new HashMap<>();
+        response.put("status", ms.isOn() ? "ON" : "OFF");
+        return ResponseEntity.ok(response);
+    }
 }
