@@ -38,6 +38,9 @@
 
         <activity android:name=".features.events.EventsActivity" android:exported="false" />
 
+        <activity
+            android:name=".features.events.ui.EventDetailActivity"
+            android:exported="false" />
 
     </application>
 

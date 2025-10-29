@@ -64,7 +64,21 @@ fun MainApp(userName: String = "there") {
             composable(Route.Profile.path) {
                 ProfileScreen(
                     userName = userName,
-                    onSettingsClick = { navController.navigate(Route.Settings.path) }
+                    onSettingsClick = { navController.navigate(Route.Settings.path) },
+
+                    // "See all" → tabs within this NavHost
+                    onOpenEvents = { navController.navigate(Route.Events.path) },
+                    onOpenTasks  = { navController.navigate(Route.Tasks.path) },
+
+                    // Clicking a single event on the widget → event detail route
+                    onEventClick = { e ->
+                        navController.navigate(Route.EventDetail.build(e.id))
+                    },
+
+                    // Clicking a task row in the widget → open Tasks tab (or your future TaskDetail)
+                    onTaskClick = {
+                        navController.navigate(Route.Tasks.path)
+                    }
                 )
             }
 
