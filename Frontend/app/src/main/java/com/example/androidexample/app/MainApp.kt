@@ -33,6 +33,7 @@ import com.example.androidexample.features.events.ui.WeekScreen
 import com.example.androidexample.core.ui.theme.HMColors
 import com.example.androidexample.core.navigation.Route
 import com.example.androidexample.features.tasks.ui.TaskScreen
+import com.example.androidexample.features.chat.ui.ChatScreen
 import com.example.androidexample.features.user.ui.profile.ProfileScreen
 import com.example.androidexample.features.user.ui.settings.SettingsScreen
 
@@ -59,7 +60,7 @@ fun MainApp(userName: String = "there") {
                 })
             }
 
-            composable(Route.Messages.path) { PlaceholderScreen("Messages") }
+            composable(Route.Messages.path) { ChatScreen(userName) }
 
             composable(Route.Profile.path) {
                 ProfileScreen(

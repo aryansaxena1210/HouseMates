@@ -3,10 +3,10 @@ package com.example.androidexample.features.chat.ui
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.ui.graphics.toArgb
 import androidx.core.view.WindowCompat
 import com.example.androidexample.features.chat.theme.ChatColors
 import com.example.androidexample.features.user.UserSession
+import androidx.compose.ui.graphics.toArgb
 
 class ChatActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -17,7 +17,7 @@ class ChatActivity : ComponentActivity() {
         val userName = intent.getStringExtra("user_name") ?: UserSession.userName ?: "User"
 
         setContent {
-//            ChatScreen(userName)
+            ChatScreen(userName)
         }
     }
 }
