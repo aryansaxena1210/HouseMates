@@ -17,6 +17,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.androidexample.core.ui.theme.HMColors
+import com.example.androidexample.core.ui.theme.HMGradients
 import com.example.androidexample.features.events.model.Event
 import com.example.androidexample.features.events.ui.WeekViewModel
 import com.example.androidexample.features.tasks.model.Task
@@ -27,8 +28,15 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.temporal.TemporalAdjusters
 import java.util.Locale
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 
-
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProfileScreen(
     userName: String,
@@ -37,87 +45,136 @@ fun ProfileScreen(
     onOpenTasks: () -> Unit = {},
     onEventClick: (Event) -> Unit = {},
     onTaskClick: (Task) -> Unit = {}
-
 ) {
     val eventsVm: WeekViewModel = viewModel()
-    val tasksVm: TaskViewModel = viewModel()
+    val tasksVm: TaskViewModel  = viewModel()
 
     LaunchedEffect(Unit) {
         eventsVm.refresh()
         tasksVm.refresh()
     }
-    val today = LocalDate.now()
-    val dateStr = today.format(
+
+    val dateStr = LocalDate.now().format(
         DateTimeFormatter.ofPattern("EEEE, MMM d, yyyy", Locale.getDefault())
     )
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(HMColors.Dark.Background)
-            .padding(horizontal = 20.dp, vertical = 16.dp)
-    ) {
-        // Header
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "Hello, $userName",
-                    style = MaterialTheme.typography.headlineSmall.copy(
-                        color = HMColors.Dark.Text900,
-                        fontWeight = FontWeight.SemiBold
+    // Collapsing top bar behavior (Material3 experimental)
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val collapsedFraction by remember {
+        derivedStateOf { scrollBehavior.state.collapsedFraction.coerceIn(0f, 1f) }
+    }
+    val animatedFrac by animateFloatAsState(targetValue = collapsedFraction, label = "bgFrac")
+
+    // List state must exist before any use
+    val listState = rememberLazyListState()
+
+    Box(Modifier.fillMaxSize()) {
+        // 1) Background behind everything
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .background(HMGradients.vertical(animatedFrac))
+        )
+
+        // Optional soft top glow (also behind content)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(220.dp)
+                .align(Alignment.TopCenter)
+                .background(
+                    Brush.radialGradient(
+                        colors = listOf(Color(0x33FFFFFF), Color.Transparent)
                     )
                 )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = dateStr,
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        color = HMColors.Dark.Text900
-                    )
+        )
+
+        // 2) Foreground UI that actually scrolls
+        Scaffold(
+            modifier = Modifier
+                .matchParentSize()
+                .nestedScroll(scrollBehavior.nestedScrollConnection),
+            topBar = {
+                LargeTopAppBar(
+                    title = {
+                        Column {
+                            Text(
+                                text = "Hello, $userName",
+                                style = MaterialTheme.typography.headlineSmall.copy(
+                                    color = HMColors.Dark.Text900,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            )
+                            Text(
+                                text = dateStr,
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    color = HMColors.Dark.Text900
+                                )
+                            )
+                        }
+                    },
+                    actions = {
+                        IconButton(
+                            onClick = onSettingsClick,
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Settings,
+                                contentDescription = "Settings",
+                                tint = HMColors.Dark.Text900
+                            )
+                        }
+                    },
+                    colors = TopAppBarDefaults.largeTopAppBarColors(
+                        containerColor = Color.Transparent,
+                        scrolledContainerColor = Color.Transparent,
+                        titleContentColor = HMColors.Dark.Text900
+                    ),
+                    scrollBehavior = scrollBehavior
                 )
-            }
-            IconButton(
-                onClick = onSettingsClick,
+            },
+            containerColor = Color.Transparent
+        ) { innerPadding ->
+            LazyColumn(
+                state = listState,
                 modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
+                    .fillMaxSize()
+                    .padding(innerPadding),              // <-- key: use Scaffold insets here
+                contentPadding = PaddingValues(          // side/bottom spacing only
+                    start = 20.dp, end = 20.dp, top = 12.dp, bottom = 24.dp
+                ),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Icon(
-                    imageVector = Icons.Default.Settings,
-                    contentDescription = "Settings",
-                    tint = HMColors.Dark.Text900
-                )
+                item {
+                    EventsWidget(
+                        onOpenEvents = onOpenEvents,
+                        onEventClick = onEventClick
+                    )
+                }
+                item {
+                    TasksWidget(
+                        onOpenTasks = onOpenTasks,
+                        onTaskClick = onTaskClick
+                    )
+                }
+                item {
+                    DashboardCard(
+                        title = "Messages",
+                        subtitle = "Recent conversations"
+                    )
+                }
+                item {
+                    DashboardCard(
+                        title = "Payments & Dues",
+                        subtitle = "Track balances, deadlines, and receipts"
+                    )
+                }
             }
         }
-
-        Spacer(Modifier.height(20.dp))
-
-        // ===== EVENTS WIDGET =====
-        EventsWidget(
-            onOpenEvents = onOpenEvents,
-            onEventClick = onEventClick
-        )
-
-        Spacer(Modifier.height(12.dp))
-
-        // ===== TASKS WIDGET =====
-        TasksWidget(
-            onOpenTasks = onOpenTasks,
-            onTaskClick = onTaskClick
-        )
-
-        Spacer(Modifier.height(12.dp))
-
-        // Placeholder for Messages (kept, but not dynamic yet)
-        DashboardCard(
-            title = "Messages",
-            subtitle = "Recent conversations"
-        )
     }
 }
-
 /* ---------------------------- EVENTS WIDGET ---------------------------- */
 
 @Composable
@@ -298,10 +355,10 @@ private fun WidgetCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
     Surface(
-        color = HMColors.Dark.Bg100,
+        color = HMColors.Dark.Bg100.copy(alpha = 0.65f),
         shape = RoundedCornerShape(16.dp),
-        tonalElevation = 2.dp,
-        shadowElevation = 4.dp,
+        tonalElevation = 0.dp,
+        shadowElevation = 8.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(Modifier.padding(16.dp)) {
