@@ -35,6 +35,8 @@ class WeekViewModel(
     private val repo: EventRepository = EventRepository()
 ) : ViewModel() {
 
+    // Whether header is expanded to month grid
+    var headerExpanded by mutableStateOf(false); private set
     var selectedDate by mutableStateOf(initial); private set
     var headerDisplayDate by mutableStateOf(initial); private set
     var dailyData by mutableStateOf(generateDailyWindow(initial)); private set
@@ -46,6 +48,10 @@ class WeekViewModel(
     init {
         refresh()
     }
+
+    fun expandHeader() { headerExpanded = true }
+    fun collapseHeader() { headerExpanded = false }
+    fun toggleHeader() { headerExpanded = !headerExpanded }
 
     fun refresh() {
         viewModelScope.launch {

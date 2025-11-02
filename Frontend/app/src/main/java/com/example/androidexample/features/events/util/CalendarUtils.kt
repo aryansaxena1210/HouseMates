@@ -26,3 +26,32 @@ fun generateDailyWindow(center: LocalDate): List<LocalDate> {
     val next = sow.plusWeeks(1).plusDays(currentWeekdayIndex.toLong())
     return listOf(prev) + currentWeek + listOf(next)
 }
+// --- Month helpers ---
+
+/** First day-of-month (e.g., 2025-02-01). */
+fun startOfMonth(d: LocalDate): LocalDate = d.withDayOfMonth(1)
+
+/** Grid anchor: the Sunday on/before the first day of the month. */
+fun startOfMonthGrid(d: LocalDate): LocalDate {
+    val first = startOfMonth(d)
+    return startOfWeek(first)
+}
+
+/** Exactly 42 dates (6 rows × 7 columns) for the month grid. */
+fun monthGridDays(center: LocalDate): List<LocalDate> {
+    val anchor = startOfMonthGrid(center)
+    return (0 until 42).map { anchor.plusDays(it.toLong()) }
+}
+
+/** True if the date belongs to the visual (header) month. */
+fun isSameMonth(a: LocalDate, b: LocalDate): Boolean =
+    a.year == b.year && a.month == b.month
+
+/** Returns [rowIndex, colIndex] (0-based) for a date inside the 6×7 grid of its month. */
+fun monthGridPosition(target: LocalDate): Pair<Int, Int> {
+    val anchor = startOfMonthGrid(target)
+    val offset = java.time.temporal.ChronoUnit.DAYS.between(anchor, target).toInt()
+    val row = offset / 7
+    val col = offset % 7
+    return row to col
+}
