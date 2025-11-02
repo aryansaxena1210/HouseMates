@@ -111,5 +111,15 @@ public class AnnouncementService {
     }
 
 
+    /**
+     * Get all announcements for a house (for history)
+     */
+    public List<Announcement> getAnnouncementsByHouse(String houseId) {
+        return announcementRepository.findByHouseIdOrderByTimestampDesc(houseId);
+    }
+
+
+
+
 
 }
