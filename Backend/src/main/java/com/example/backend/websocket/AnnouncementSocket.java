@@ -1,0 +1,48 @@
+package com.example.backend.websocket;
+
+import com.example.backend.model.announcement.Announcement;
+import com.example.backend.service.AnnouncementService;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.websocket.OnClose;
+import jakarta.websocket.OnMessage;
+import jakarta.websocket.OnOpen;
+import jakarta.websocket.Session;
+import jakarta.websocket.server.PathParam;
+import jakarta.websocket.server.ServerEndpoint;
+import lombok.Setter;
+import org.springframework.stereotype.Component;
+
+import java.io.IOException;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+
+@ServerEndpoint("/announcements/{houseId}")
+@Component
+public class AnnouncementSocket {
+
+    public static final Map<String, Set<Session>> houseSessions = new ConcurrentHashMap<>();
+
+    @Setter
+    private static AnnouncementService announcementService;
+
+    @OnOpen
+    public void onOpen(Session session, @PathParam("houseId") String houseId) {
+        houseSessions.computeIfAbsent(houseId, k -> ConcurrentHashMap.newKeySet()).add(session);
+    }
+
+    @OnClose
+    public void onClose(Session session, @PathParam("houseId") String houseId) {
+        Set<Session> sessions = houseSessions.get(houseId);
+        if (sessions != null) {
+            sessions.remove(session);
+            if (sessions.isEmpty()) {
+                houseSessions.remove(houseId);
+            }
+        }
+    }
+
+
+}
