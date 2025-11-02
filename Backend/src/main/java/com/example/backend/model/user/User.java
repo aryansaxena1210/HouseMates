@@ -1,6 +1,7 @@
 package com.example.backend.model.user;
 
 import com.example.backend.model.event.Event;
+import com.example.backend.model.message.Message;
 import com.example.backend.model.task.Task;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonManagedReference;
@@ -14,6 +15,7 @@ import java.util.List;
 
 @Getter
 @Setter
+@Table(name="users")
 @Entity
 public class User {
     @Id
@@ -33,4 +35,9 @@ public class User {
     @JsonBackReference("user-events")   // <- back-ref: when serializing User, omit events to break the loop
     @ToString.Exclude
     private List<Event> events = new ArrayList<>();
+
+    @OneToMany(mappedBy = "user", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
+    @JsonBackReference("user-messages")
+    @ToString.Exclude
+    private List<Message> messages = new ArrayList<>();
 }
