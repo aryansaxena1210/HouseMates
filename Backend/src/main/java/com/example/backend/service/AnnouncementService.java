@@ -105,10 +105,6 @@ public class AnnouncementService {
         return announcement;
     }
 
-    @Autowired
-    public void setAnnouncementService(AnnouncementService announcementService) {
-        AnnouncementSocket.setAnnouncementService(announcementService);
-    }
 
 
     /**

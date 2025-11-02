@@ -10,11 +10,10 @@ import jakarta.websocket.OnOpen;
 import jakarta.websocket.Session;
 import jakarta.websocket.server.PathParam;
 import jakarta.websocket.server.ServerEndpoint;
-import lombok.Setter;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -25,12 +24,18 @@ public class AnnouncementSocket {
 
     public static final Map<String, Set<Session>> houseSessions = new ConcurrentHashMap<>();
 
-    @Setter
+
     private static AnnouncementService announcementService;
+    @Autowired
+    public void setAnnouncementService(AnnouncementService announcementService){
+        AnnouncementSocket.announcementService = announcementService;
+    }
+
 
     @OnOpen
-    public void onOpen(Session session, @PathParam("houseId") String houseId) {
+    public void onOpen(Session session, @PathParam("houseId") String houseId) throws IOException {
         houseSessions.computeIfAbsent(houseId, k -> ConcurrentHashMap.newKeySet()).add(session);
+        session.getBasicRemote().sendText("connection established");
     }
 
     @OnClose
