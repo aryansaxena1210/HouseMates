@@ -44,5 +44,23 @@ public class AnnouncementSocket {
         }
     }
 
+    @OnMessage
+    public void onMessage(String payload, @PathParam("houseId") String houseId) throws IOException {
+        try {
+            // Parse the incoming JSON payload
+            ObjectMapper mapper = new ObjectMapper();
+            JsonNode json = mapper.readTree(payload);
+
+            String message = json.get("message").asText();
+            Long userId = json.get("userId").asLong();
+
+            // Delegate to service to handle business logic
+            Announcement announcement = announcementService.createAndBroadcastAnnouncement(message, houseId, userId);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
 
 }

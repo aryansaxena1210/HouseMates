@@ -74,4 +74,35 @@ public class AnnouncementService {
     }
 
 
+    /**
+     * Creates an announcement and broadcasts it to all users in the house
+     */
+    public Announcement createAndBroadcastAnnouncement(String message, String houseId, Long userId) throws IOException {
+        // 1. Fetch the user (sender)
+        User sender = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        // TODO 2. Validate that user belongs to this house
+//         if (!sender.getHouseId().equals(houseId)) {
+//             throw new UnauthorizedException("User doesn't belong to this house");
+//         }
+
+        // 3. Create and save the announcement
+        Announcement announcement = new Announcement();
+        announcement.setMessage(message);
+        announcement.setHouseId(houseId);
+        announcement.setSender(sender);
+        announcement.setTimestamp(LocalDateTime.now());
+
+        announcement = announcementRepository.save(announcement);
+
+        // 4. Format the announcement for broadcasting
+        String broadcastMessage = formatAnnouncementForBroadcast(announcement);
+
+        // 5. Broadcast to all users in the house
+        broadcastToHouse(houseId, broadcastMessage);
+
+        return announcement;
+    }
+
 }
