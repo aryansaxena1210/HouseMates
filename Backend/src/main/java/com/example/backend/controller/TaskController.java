@@ -34,8 +34,7 @@ public class TaskController {
         // assign to one user (or extend to multiple)
 
         if(request.getUserId() != 0) {
-            User user = userRepository.findById(request.getUserId())
-                    .orElseThrow(() -> new RuntimeException("User not found"));
+            User user = userRepository.findById(request.getUserId()).orElseThrow();
             task.getAssignedUsers().add(user);
         }
 
