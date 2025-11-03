@@ -17,7 +17,10 @@ class ChatActivity : ComponentActivity() {
         val userName = intent.getStringExtra("user_name") ?: UserSession.userName ?: "User"
 
         setContent {
-            ChatScreen(userName)
+            ChatScreen(
+                userName = userName,
+            )
         }
+
     }
 }

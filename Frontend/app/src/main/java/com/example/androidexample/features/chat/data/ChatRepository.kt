@@ -1,19 +1,31 @@
 package com.example.androidexample.features.chat.data
 
+import io.ktor.client.*
+import io.ktor.client.plugins.websocket.*
+import io.ktor.websocket.*
+import kotlinx.coroutines.channels.ReceiveChannel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
 
-import com.example.androidexample.features.chat.model.Message
-import com.example.androidexample.core.network.RetrofitInstance
-
-class ChatRepository {
-    private val chatService = RetrofitInstance.getInstance().create(ChatService::class.java)
-
-    suspend fun getMessages(): List<Message>? {
-        val response = chatService.getMessages()
-        return if (response.isSuccessful) response.body() else null
+class ChatSocketRepository(val serverUrl: String) {
+    private val client = HttpClient {
+        install(WebSockets)
     }
 
-    suspend fun sendMessage(message: Message): Message? {
-        val response = chatService.sendMessage(message)
-        return if (response.isSuccessful) response.body() else null
+    suspend fun connectToChat(chatName: String): Flow<String> = callbackFlow {
+        client.webSocket(serverUrl) {
+            send(chatName)
+            for (frame in incoming) {
+                if (frame is Frame.Text) trySend(frame.readText())
+            }
+        }
+    }
+
+    suspend fun sendMessage(chatName: String, message: String) {
+        client.webSocket(serverUrl) {
+            send("$chatName:$message")
+        }
     }
 }

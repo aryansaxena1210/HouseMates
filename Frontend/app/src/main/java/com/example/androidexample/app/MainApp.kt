@@ -40,7 +40,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
+import com.example.androidexample.features.chat.ui.ChannelScreen
 
 @Composable
 fun MainApp(userName: String = "there") {
@@ -65,7 +65,17 @@ fun MainApp(userName: String = "there") {
                 })
             }
 
-            composable(Route.Messages.path) { ChatScreen(userName) }
+            composable(Route.Messages.path) {
+                ChatScreen(userName = userName)
+            }
+
+
+            composable("channel") {
+                ChannelScreen(
+                    onBack = { navController.popBackStack() }
+                )
+            }
+
 
             composable(Route.Profile.path) {
                 ProfileScreen(
