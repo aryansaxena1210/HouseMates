@@ -1,5 +1,7 @@
 package com.example.backend.model.user;
 
+import com.example.backend.model.channel.Channel;
+import com.example.backend.model.channel.ChannelMembership;
 import com.example.backend.model.event.Event;
 import com.example.backend.model.message.Message;
 import com.example.backend.model.task.Task;
@@ -35,6 +37,12 @@ public class User {
     @JsonBackReference("user-events")   // <- back-ref: when serializing User, omit events to break the loop
     @ToString.Exclude
     private List<Event> events = new ArrayList<>();
+
+    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    private java.util.List<ChannelMembership> memberships = new java.util.ArrayList<>();
+
+    public void join(ChannelMembership m) { memberships.add(m); m.setUser(this); }
+    public void leave(ChannelMembership m) { memberships.remove(m); m.setUser(null); }
 
     @OneToMany(mappedBy = "user", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
     @JsonBackReference("user-messages")

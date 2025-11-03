@@ -22,11 +22,17 @@ public class Channel {
     private Long id;
     @Column(nullable = false, length = 20)
     private String name;
-    @Column(nullable = false)
+    @Column(nullable = true)
     private LocalDateTime lastMessage;
 
     @OneToMany(mappedBy = "channel", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
     @JsonManagedReference("channel-messages")
     @ToString.Exclude
     private List<Message> messages = new ArrayList<>();
+
+    @OneToMany(mappedBy = "channel", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    private java.util.List<ChannelMembership> members = new java.util.ArrayList<>();
+
+    public void addMember(ChannelMembership m) { members.add(m); m.setChannel(this); }
+    public void removeMember(ChannelMembership m) { members.remove(m); m.setChannel(null); }
 }
