@@ -1,5 +1,48 @@
 package com.example.backend.service;
 
-public class ChatService {
+import com.example.backend.model.channel.Channel;
+import com.example.backend.model.message.Message;
+import com.example.backend.model.user.User;
+import com.example.backend.repository.ChannelRepository;
+import com.example.backend.repository.MessageRepository;
+import com.example.backend.repository.UserRepository;
 
+import java.time.LocalDateTime;
+import java.util.List;
+
+public class ChatService {
+    private final MessageRepository messageRepository;
+    private final ChannelRepository channelRepository;
+    private final UserRepository userRepository;
+
+    public ChatService(MessageRepository messageRepository, ChannelRepository channelRepository, UserRepository userRepository) {
+        this.messageRepository = messageRepository;
+        this.channelRepository = channelRepository;
+        this.userRepository = userRepository;
+    }
+
+    public void MsgSave(User user, Channel channel, String body, LocalDateTime dateTime) {
+        Message message = new Message();
+        message.setUser(user);
+        message.setChannel(channel);
+        message.setBody(body);
+        message.setDateTime(dateTime);
+        messageRepository.save(message);
+    }
+
+    public void MsgDelete(Message message) {
+        messageRepository.delete(message);
+    }
+
+    public void MsgUpdate(Message message) {
+        messageRepository.save(message);
+    }
+
+    public List<Message> findByUserAndChannel(User user, Channel channel) {
+        return messageRepository.findByUserAndChannel(user, channel);
+    }
+
+    public List<Message> findByUser(User user) {
+        return messageRepository.findByUser(user);
+    }
 }
