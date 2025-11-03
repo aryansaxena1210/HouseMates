@@ -1,10 +1,17 @@
 package com.example.backend.model.house;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
+import com.example.backend.model.event.Event;
+import com.example.backend.model.task.Task;
+import com.example.backend.model.user.User;
+import com.fasterxml.jackson.annotation.JsonBackReference;
+import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
+import lombok.ToString;
+
+import java.nio.channels.Channel;
+import java.util.ArrayList;
+import java.util.List;
+
 @Getter
 @Setter
 @Entity
@@ -15,4 +22,19 @@ public class House {
     private String name;
     private String address;
     private Boolean greek;
+
+    @OneToMany(mappedBy = "house",cascade = CascadeType.ALL)
+    @JsonBackReference("house-user")
+    @ToString.Exclude
+    private List<User> users = new ArrayList<>();
+
+    @OneToMany(mappedBy = "house",cascade = CascadeType.ALL)
+    @JsonBackReference("house-events")
+    @ToString.Exclude
+    private List<Event> events = new ArrayList<>();
+
+    @OneToMany(mappedBy = "house",cascade = CascadeType.ALL)
+    @JsonBackReference("house-task")
+    @ToString.Exclude
+    private List<Task> tasks = new ArrayList<>();
 }

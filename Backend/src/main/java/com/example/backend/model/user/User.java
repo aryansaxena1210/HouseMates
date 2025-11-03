@@ -1,6 +1,7 @@
 package com.example.backend.model.user;
 
 import com.example.backend.model.event.Event;
+import com.example.backend.model.house.House;
 import com.example.backend.model.task.Task;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonManagedReference;
@@ -33,4 +34,9 @@ public class User {
     @JsonBackReference("user-events")   // <- back-ref: when serializing User, omit events to break the loop
     @ToString.Exclude
     private List<Event> events = new ArrayList<>();
+
+    @ManyToOne(optional = false)
+    @JsonBackReference("user-house")
+    @ToString.Exclude
+    private House house;
 }
