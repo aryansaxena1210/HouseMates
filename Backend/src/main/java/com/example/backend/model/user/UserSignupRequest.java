@@ -13,4 +13,5 @@ public class UserSignupRequest{
     @JsonProperty("password_hash")
     String passwordHash;
     String email;
+    Long houseId;
 }

@@ -1,7 +1,9 @@
 package com.example.backend.controller;
 
 
+import com.example.backend.model.house.House;
 import com.example.backend.model.user.*;
+import com.example.backend.repository.HouseRepository;
 import com.example.backend.repository.UserRepository;
 import org.springframework.web.bind.annotation.*;
 
@@ -13,9 +15,11 @@ import java.util.Optional;
 public class UserController {
 
     private final UserRepository userRepository;
+    private final HouseRepository houseRepository;
 
-    public UserController(UserRepository userRepository) {
+    public UserController(UserRepository userRepository, HouseRepository houseRepository) {
         this.userRepository = userRepository;
+        this.houseRepository = houseRepository;
     }
 
 
@@ -38,6 +42,10 @@ public class UserController {
         newUser.setEmail(request.getEmail());
         newUser.setPasswordHash(request.getPasswordHash());
         newUser.setName(request.getName());
+
+        if (request.getHouseId() != null) {
+            newUser.setHouse(houseRepository.findById(request.getHouseId()).orElseThrow());
+        }
 
         userRepository.save(newUser);
         return true;

@@ -1,10 +1,12 @@
 package com.example.backend.controller;
 
+import com.example.backend.model.house.House;
 import com.example.backend.model.task.Task;
 import com.example.backend.model.task.TaskCreateRequest;
 import com.example.backend.model.task.TaskStatusUpdateRequest;
 import com.example.backend.model.task.TaskUpdateRequest;
 import com.example.backend.model.user.User;
+import com.example.backend.repository.HouseRepository;
 import com.example.backend.repository.TaskRepository;
 import com.example.backend.repository.UserRepository;
 import org.springframework.web.bind.annotation.*;
@@ -16,10 +18,12 @@ import java.util.List;
 public class TaskController {
     private final TaskRepository taskRepository;
     private final UserRepository userRepository;
+    private final HouseRepository houseRepository;
 
-    public TaskController(TaskRepository taskRepository, UserRepository userRepository) {
+    public TaskController(TaskRepository taskRepository, UserRepository userRepository, HouseRepository houseRepository) {
         this.taskRepository = taskRepository;
         this.userRepository = userRepository;
+        this.houseRepository = houseRepository;
     }
 
     // CREATE (and assign to user(s))
@@ -34,12 +38,20 @@ public class TaskController {
         // assign to one user (or extend to multiple)
 
         if(request.getUserId() != 0) {
+            System.out.println(request.getUserId());
             User user = userRepository.findById(request.getUserId())
                     .orElseThrow(() -> new RuntimeException("User not found"));
             task.getAssignedUsers().add(user);
         }
 
-        return taskRepository.save(task);
+        if(request.getHouseId() != 0) {
+            House house = houseRepository.findById(request.getHouseId())
+                    .orElseThrow(() -> new RuntimeException("House not found"));
+            task.setHouse(house);
+        }
+
+        taskRepository.save(task);
+        return task;
     }
 
     // READ ALL
