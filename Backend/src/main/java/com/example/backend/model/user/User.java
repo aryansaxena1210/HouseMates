@@ -60,4 +60,6 @@ public class User {
 
     @OneToOne
     UserPermission permissions;
+
+    private Role role = Role.MEMBER;
 }

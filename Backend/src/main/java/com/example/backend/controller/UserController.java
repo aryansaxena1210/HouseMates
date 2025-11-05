@@ -50,10 +50,12 @@ public class UserController {
 
         //user permissions
         UserPermission permission;
-        if(house.getUsers().isEmpty())
+        if(house.getUsers().isEmpty()) {
             permission = new UserPermission(true, true, true, true);
+            newUser.setRole(Role.OWNER);
+        }
         else
-            permission = new UserPermission();
+            permission = new UserPermission(); //note : roll will be set by default to member
         newUser.setPermissions(permission);
 
         userRepository.save(newUser);
