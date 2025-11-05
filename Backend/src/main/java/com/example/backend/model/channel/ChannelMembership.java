@@ -1,6 +1,7 @@
 package com.example.backend.model.channel;
 
 import com.example.backend.model.channel.Channel;
+import com.example.backend.model.user.Role;
 import com.example.backend.model.user.User;
 import jakarta.persistence.*;
 import lombok.Getter; import lombok.Setter;
@@ -39,5 +40,4 @@ public class ChannelMembership {
     private Long lastReadMessageId;        // or LocalDateTime lastReadAt
     private boolean muted = false;
 
-    public enum Role { OWNER, ADMIN, MEMBER }
 }

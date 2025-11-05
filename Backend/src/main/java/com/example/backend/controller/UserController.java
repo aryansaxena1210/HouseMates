@@ -6,6 +6,8 @@ import com.example.backend.model.user.*;
 import com.example.backend.model.user_permission.UserPermission;
 import com.example.backend.repository.HouseRepository;
 import com.example.backend.repository.UserRepository;
+import com.example.backend.service.UserRoleService;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -17,11 +19,15 @@ public class UserController {
 
     private final UserRepository userRepository;
     private final HouseRepository houseRepository;
+    private final UserRoleService userRoleService;
 
-    public UserController(UserRepository userRepository, HouseRepository houseRepository) {
+    public UserController(UserRepository userRepository,
+                          HouseRepository houseRepository,
+                          UserRoleService userRoleService) {
 
         this.userRepository = userRepository;
         this.houseRepository = houseRepository;
+        this.userRoleService = userRoleService;
     }
 
 
@@ -121,5 +127,17 @@ public class UserController {
     @GetMapping()
     public List<User> getAllUsers(){
         return userRepository.findAll();
+    }
+
+    //NOTE : all params are QUERY params
+    @PutMapping("/permissions/update")
+    public ResponseEntity<String> adminUpdateUserPermissions(
+            @RequestParam Long ownerId,
+            @RequestParam Long userId,
+            @RequestBody UserPermission userPermission
+    ){
+        userRoleService.ownerChangeUserPermissions(ownerId, userId, userPermission);
+
+        return ResponseEntity.ok("User permissions updated successfully!");
     }
 }
