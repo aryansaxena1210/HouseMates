@@ -1,7 +1,10 @@
 package com.example.backend.controller;
 
 
+import com.example.backend.model.house.House;
 import com.example.backend.model.user.*;
+import com.example.backend.model.user_permission.UserPermission;
+import com.example.backend.repository.HouseRepository;
 import com.example.backend.repository.UserRepository;
 import org.springframework.web.bind.annotation.*;
 
@@ -13,9 +16,12 @@ import java.util.Optional;
 public class UserController {
 
     private final UserRepository userRepository;
+    private final HouseRepository houseRepository;
 
-    public UserController(UserRepository userRepository) {
+    public UserController(UserRepository userRepository, HouseRepository houseRepository) {
+
         this.userRepository = userRepository;
+        this.houseRepository = houseRepository;
     }
 
 
@@ -38,6 +44,17 @@ public class UserController {
         newUser.setEmail(request.getEmail());
         newUser.setPasswordHash(request.getPasswordHash());
         newUser.setName(request.getName());
+        House house = houseRepository.findById(request.getHouseId()).orElseThrow(
+                ()-> new RuntimeException("House with " + request.getHouseId() + " Id does not exist") );
+        newUser.setHouse(house);
+
+        //user permissions
+        UserPermission permission;
+        if(house.getUsers().isEmpty())
+            permission = new UserPermission(true, true, true, true);
+        else
+            permission = new UserPermission();
+        newUser.setPermissions(permission);
 
         userRepository.save(newUser);
         return true;

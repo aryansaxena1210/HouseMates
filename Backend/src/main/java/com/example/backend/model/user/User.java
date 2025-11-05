@@ -6,8 +6,10 @@ import com.example.backend.model.event.Event;
 import com.example.backend.model.message.Message;
 import com.example.backend.model.house.House;
 import com.example.backend.model.task.Task;
+import com.example.backend.model.user_permission.UserPermission;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonManagedReference;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -27,6 +29,7 @@ public class User {
 
     private String name;
     private String email;
+    @JsonProperty("password_hash")
     private String passwordHash;
 
     @ManyToMany(mappedBy = "assignedUsers")
@@ -54,4 +57,7 @@ public class User {
     @JsonBackReference("user-messages")
     @ToString.Exclude
     private List<Message> messages = new ArrayList<>();
+
+    @OneToOne
+    UserPermission permissions;
 }
