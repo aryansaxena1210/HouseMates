@@ -9,5 +9,5 @@ import java.util.List;
 @Setter
 public class ChannelCreateRequest {
     String name;
-    List<User> users;
+    List<Long> userId;
 }

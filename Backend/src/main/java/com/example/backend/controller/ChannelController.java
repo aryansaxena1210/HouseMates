@@ -3,6 +3,7 @@ package com.example.backend.controller;
 import com.example.backend.model.channel.Channel;
 import com.example.backend.model.channel.ChannelCreateRequest;
 import com.example.backend.model.channel.ChannelMembership;
+import com.example.backend.model.channel.ChannelUpdateRequest;
 import com.example.backend.model.user.User;
 import com.example.backend.repository.ChannelMembershipRepository;
 import com.example.backend.repository.ChannelRepository;
@@ -10,6 +11,7 @@ import com.example.backend.repository.UserRepository;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 @RestController
@@ -32,13 +34,22 @@ public class ChannelController {
         Channel channel = new Channel();
         channel.setName(request.getName());
         channel.setLastMessage(LocalDateTime.now());
-        for (User user : request.getUsers()) {
-            ChannelMembership m = new ChannelMembership();
-            m.setChannel(channel);
-            m.setUser(user);
 
-            channel.addMember(m);
-            user.join(m);
+        List<User> newUser = new ArrayList<>();
+        if (request.getUserId() != null) {
+            List<Long> userId = request.getUserId();
+            for (Long uId : userId){
+                newUser.add(userRepository.findById(uId).orElseThrow());
+            }
+        }
+
+
+        for (User usr : newUser){
+            ChannelMembership channelMembership = new ChannelMembership();
+            channelMembership.setChannel(channel);
+            channelMembership.setUser(usr);
+            channelMembershipRepository.save(channelMembership);
+            channel.addMember(channelMembership);
         }
 
 
@@ -52,19 +63,22 @@ public class ChannelController {
         return channelRepository.findAll();
     }
 
-    //Read
-    @GetMapping
-    public Channel getChannelById(@RequestParam long id) {
-        return channelRepository.findById(id).orElseThrow();
-    }
-
     //Update
-    @PutMapping
-    public Channel updateChannel(@RequestParam long id, @RequestBody ChannelCreateRequest request) {
-        Channel channel = channelRepository.findById(id).orElseThrow();
-        if (request.getUsers() != null) {
-            List<User> users = channelMembershipRepository.findAllByChannelId(id);
-            for (User user : request.getUsers()) {
+    @PutMapping("/Update")
+    public Channel updateChannel(@RequestBody ChannelUpdateRequest request) {
+        Channel channel = channelRepository.findById(request.getChannelId()).orElseThrow();
+
+        List<User> newUser = new ArrayList<>();
+        if (request.getUserId() != null) {
+            List<Long> userId = request.getUserId();
+            for (Long uId : userId){
+                newUser.add(userRepository.findById(uId).orElseThrow());
+            }
+        }
+
+        if (!newUser.isEmpty()) {
+            List<User> users = channelMembershipRepository.findAllByChannelId(request.getChannelId());
+            for (User user : newUser) {
                 if (!users.contains(user)) {
                     ChannelMembership m = new ChannelMembership();
                     m.setChannel(channel);
@@ -74,8 +88,8 @@ public class ChannelController {
                 }
             }
             for (User u : users) {
-                if (!request.getUsers().contains(u)) {
-                    u.leave(channelMembershipRepository.findByChannelIdAndUserId(id, u.getId()).orElseThrow());
+                if (!newUser.contains(u)) {
+                    u.leave(channelMembershipRepository.findByChannelIdAndUserId(request.getChannelId(), u.getId()).orElseThrow());
                 }
             }
         }
