@@ -16,6 +16,7 @@ public class TaskCreateRequest {
     private String type;
     @JsonProperty("user_id")
     private long userId;
+    private long houseId;
 }
 
 

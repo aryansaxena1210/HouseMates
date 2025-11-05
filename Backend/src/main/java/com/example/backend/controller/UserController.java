@@ -5,6 +5,7 @@ import com.example.backend.model.house.House;
 import com.example.backend.model.user.*;
 import com.example.backend.model.user_permission.UserPermission;
 import com.example.backend.repository.HouseRepository;
+import com.example.backend.repository.UserPermissionsRepository;
 import com.example.backend.repository.UserRepository;
 import com.example.backend.service.UserRoleService;
 import org.springframework.http.ResponseEntity;
@@ -20,14 +21,17 @@ public class UserController {
     private final UserRepository userRepository;
     private final HouseRepository houseRepository;
     private final UserRoleService userRoleService;
+    private final UserPermissionsRepository userPermissionsRepository;
 
     public UserController(UserRepository userRepository,
                           HouseRepository houseRepository,
-                          UserRoleService userRoleService) {
+                          UserRoleService userRoleService,
+                          UserPermissionsRepository userPermissionsRepository) {
 
         this.userRepository = userRepository;
         this.houseRepository = houseRepository;
         this.userRoleService = userRoleService;
+        this.userPermissionsRepository = userPermissionsRepository;
     }
 
 
@@ -63,6 +67,9 @@ public class UserController {
         else
             permission = new UserPermission(); //note : roll will be set by default to member
         newUser.setPermissions(permission);
+
+        userPermissionsRepository.save(permission);
+
 
         userRepository.save(newUser);
         return true;

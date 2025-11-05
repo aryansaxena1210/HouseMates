@@ -31,30 +31,25 @@ public class ChannelController {
     //Create
     @PostMapping()
     public Channel createChannel(@RequestBody ChannelCreateRequest request) {
+        // 1) create & save the parent so it has an ID and is managed
         Channel channel = new Channel();
         channel.setName(request.getName());
         channel.setLastMessage(LocalDateTime.now());
+        channel = channelRepository.save(channel);  // now managed + has id
 
-        List<User> newUser = new ArrayList<>();
-        if (request.getUserId() != null) {
-            List<Long> userId = request.getUserId();
-            for (Long uId : userId){
-                newUser.add(userRepository.findById(uId).orElseThrow());
-            }
+        // 2) fetch users to add
+        List<User> users = userRepository.findAllById(request.getUserId());
+
+        // 3) create memberships that reference the *managed* channel
+        for (User u : users) {
+            ChannelMembership m = new ChannelMembership();
+            m.setChannel(channel); // important: managed entity
+            m.setUser(u);
+            // set any extra fields (role, createdAt, etc.)
+            channelMembershipRepository.save(m);
         }
 
-
-        for (User usr : newUser){
-            ChannelMembership channelMembership = new ChannelMembership();
-            channelMembership.setChannel(channel);
-            channelMembership.setUser(usr);
-            channelMembershipRepository.save(channelMembership);
-            channel.addMember(channelMembership);
-        }
-
-
-
-        return channelRepository.save(channel);
+        return channel;
     }
 
     //Read

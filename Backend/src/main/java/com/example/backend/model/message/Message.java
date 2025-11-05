@@ -2,6 +2,7 @@ package com.example.backend.model.message;
 
 import com.example.backend.model.channel.Channel;
 import com.example.backend.model.user.User;
+import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.*;
 import lombok.Getter;
