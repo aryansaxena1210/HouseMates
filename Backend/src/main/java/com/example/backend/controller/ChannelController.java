@@ -104,6 +104,11 @@ public class ChannelController {
     //Delete
     @DeleteMapping
     public void deleteChannelById(@RequestParam long id) {
-        channelRepository.deleteById(id);
+        Channel channel = channelRepository.findById(id).orElseThrow();
+        channel.getMembers().forEach(m -> {
+            m.getUser().leave(m);
+            m.getChannel().removeMember(m);
+        });
+        channelRepository.delete(channel);
     }
 }

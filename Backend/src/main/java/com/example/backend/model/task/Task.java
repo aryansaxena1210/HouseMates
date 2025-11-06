@@ -36,7 +36,7 @@ public class Task {
     private List<User> assignedUsers = new ArrayList<>();
 
     @ManyToOne(optional = false)
-    @JsonBackReference("task-house")
+    @JsonBackReference("house-task")
     @ToString.Exclude
     private House house;
 }

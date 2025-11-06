@@ -36,7 +36,7 @@ public class Event {
     private User user;
 
     @ManyToOne(optional = false)
-    @JsonBackReference("event-house")
+    @JsonBackReference("house-event")
     @ToString.Exclude
     private House house;
 }

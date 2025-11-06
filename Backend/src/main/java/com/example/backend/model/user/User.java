@@ -48,6 +48,7 @@ public class User {
     private House house;
 
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    @JsonBackReference("membership-user")
     private java.util.List<ChannelMembership> memberships = new java.util.ArrayList<>();
 
     public void join(ChannelMembership m) { memberships.add(m); m.setUser(this); }

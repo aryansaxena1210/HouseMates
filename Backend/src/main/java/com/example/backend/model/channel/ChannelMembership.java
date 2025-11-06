@@ -3,6 +3,7 @@ package com.example.backend.model.channel;
 import com.example.backend.model.channel.Channel;
 import com.example.backend.model.user.Role;
 import com.example.backend.model.user.User;
+import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.*;
 import lombok.Getter; import lombok.Setter;
 
@@ -24,10 +25,12 @@ public class ChannelMembership {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "channel_id", nullable = false)
+    @JsonManagedReference("membership-channel")
     private Channel channel;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "user_id", nullable = false)
+    @JsonManagedReference("membership-user")
     private User user;
 
     @Enumerated(EnumType.STRING)

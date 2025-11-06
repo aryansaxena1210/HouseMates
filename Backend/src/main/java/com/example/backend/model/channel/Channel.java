@@ -2,6 +2,7 @@ package com.example.backend.model.channel;
 
 import com.example.backend.model.message.Message;
 import com.example.backend.model.user.User;
+import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -31,6 +32,7 @@ public class Channel {
     private List<Message> messages = new ArrayList<>();
 
     @OneToMany(mappedBy = "channel", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    @JsonBackReference("membership-channel")
     private java.util.List<ChannelMembership> members = new java.util.ArrayList<>();
 
     public void addMember(ChannelMembership m) { members.add(m); m.setChannel(this); }
