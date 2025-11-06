@@ -17,4 +17,5 @@ public class EventCreateRequest {
     private LocalDateTime eventDateTime;
     private int eventDuration;
     private Long userId;
+    private Long houseId;
 }
