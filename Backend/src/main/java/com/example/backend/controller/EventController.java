@@ -50,6 +50,11 @@ public class EventController {
             house.getEvents().add(event);
         }
 
+        if (request.getHouseId() != null) {
+            House house = houseRepository.findById(request.getHouseId()).orElseThrow();
+            event.setHouse(house);
+        }
+
         return eventRepository.save(event);
     }
 
