@@ -28,7 +28,6 @@ public class AnnouncementSocket {
 
 
     private static AnnouncementService announcementService;
-    private AnnouncementRepository announcementRepository;
 
     @Autowired
     public void setAnnouncementService(AnnouncementService announcementService){
@@ -61,7 +60,7 @@ public class AnnouncementSocket {
             JsonNode json = mapper.readTree(payload);
 
             String message = json.get("message").asText();
-            Long userId = json.get("userId").asLong();
+            Long userId = json.get("user_id").asLong();
 
             // Delegate to service to handle business logic
             Announcement announcement = announcementService.createAndBroadcastAnnouncement(message, houseId, userId);
@@ -69,10 +68,5 @@ public class AnnouncementSocket {
         } catch (Exception e) {
             e.printStackTrace();
         }
-    }
-
-    @DeleteMapping("/{annoucementId}")
-    public void deleteAnnouncement(@PathParam("announcementId") Long annoucementId){
-        announcementService.deleteAnnouncement(annoucementId);
     }
 }

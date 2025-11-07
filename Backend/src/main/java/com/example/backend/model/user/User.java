@@ -8,6 +8,7 @@ import com.example.backend.model.task.Task;
 import com.example.backend.model.user_permission.UserPermission;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonManagedReference;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -43,8 +44,7 @@ public class User {
     private List<Event> events = new ArrayList<>();
 
     @ManyToOne(optional = false)
-    @JsonBackReference("user-house")
-    @ToString.Exclude
+    @JsonManagedReference("user-house")
     private House house;
 
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)

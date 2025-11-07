@@ -25,8 +25,7 @@ public class House {
     private Boolean greek;
 
     @OneToMany(mappedBy = "house",cascade = CascadeType.ALL)
-    @JsonManagedReference("house-user")
-    @ToString.Exclude
+    @JsonBackReference("user-house")
     private List<User> users = new ArrayList<>();
 
     @OneToMany(mappedBy = "house",cascade = CascadeType.ALL)

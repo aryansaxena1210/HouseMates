@@ -21,7 +21,7 @@ public class Announcement {
     //TODO change to @one-to-one 'House house' instead of string
     String houseId;
 
-    @OneToOne
+    @ManyToOne
     private User sender;
 
     private LocalDateTime timestamp = LocalDateTime.now();

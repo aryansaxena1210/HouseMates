@@ -18,13 +18,13 @@ import java.util.*;
 @Service
 public class AnnouncementService {
 
-    private final AnnouncementRepository announcementRepository;
+    private static AnnouncementRepository announcementRepository;
     private final UserRepository userRepository; // You'll need this
 
     @Autowired
     public AnnouncementService(AnnouncementRepository announcementRepository,
                                UserRepository userRepository) {
-        this.announcementRepository = announcementRepository;
+        AnnouncementService.announcementRepository = announcementRepository;
         this.userRepository = userRepository;
     }
 
