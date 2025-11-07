@@ -1,11 +1,21 @@
 package com.example.backend.websocket;
 
 import java.io.IOException;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Hashtable;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
+import com.example.backend.model.channel.Channel;
+import com.example.backend.model.channel.ChannelMembership;
+import com.example.backend.model.message.Message;
+import com.example.backend.model.user.User;
+import com.example.backend.repository.ChannelMembershipRepository;
+import com.example.backend.repository.ChannelRepository;
+import com.example.backend.repository.MessageRepository;
+import com.example.backend.repository.UserRepository;
 import jakarta.websocket.*;
 import jakarta.websocket.server.PathParam;
 import jakarta.websocket.server.ServerEndpoint;
@@ -28,35 +38,66 @@ import org.springframework.stereotype.Component;
  * The server provides functionality for broadcasting messages to all connected
  * users and sending messages to specific users.
  */
-@ServerEndpoint("/chat/{username}")
+@ServerEndpoint("/chat/{channelId}/{userId}")
 @Component
 public class ChatServer {
     private static final Logger logger = LoggerFactory.getLogger(ChatServer.class);
 
     // Make these concurrent-safe
-    private static final Map<Session, String> sessionUsernameMap = new ConcurrentHashMap<>();
-    private static final Map<String, Session> usernameSessionMap = new ConcurrentHashMap<>();
+    private static final Map<Session, Long> sessionUserMap = new ConcurrentHashMap<>();
+    private static final Map<Long, Session> userSessionMap = new ConcurrentHashMap<>();
+    private static final Map<Session, Long> sessionChannelMap = new ConcurrentHashMap<>();
+    private static final Map<Long, Session> channelSessionMap = new ConcurrentHashMap<>();
+
+    private UserRepository userRepository;
+    private ChannelRepository channelRepository;
+    private ChannelMembershipRepository channelMembershipRepository;
+    private MessageRepository messageRepository;
+
+    public ChatServer(){
+
+    }
 
     @OnOpen
-    public void onOpen(Session session, @PathParam("username") String username) throws IOException {
+    public void onOpen(Session session, @PathParam("channelId") Long channelId, @PathParam("userId") Long userId) throws IOException {
         // Reject new connections during maintenance
         MaintenanceState ms = SpringContext.getBean(MaintenanceState.class);
         if (ms.isOn()) {
-            sendMessageToPArticularUser(username, "Maintenance is currently on, please try again later.");
+            try { session.getBasicRemote().sendText("Maintenance is currently on, please try again later."); } catch (IOException ignore) {}
             session.close(new CloseReason(CloseReason.CloseCodes.SERVICE_RESTART, "Maintenance"));
             return;
         }
 
-        if (usernameSessionMap.containsKey(username)) {
+        if (this.userRepository == null) {
+            this.userRepository = SpringContext.getBean(UserRepository.class);
+            this.channelRepository = SpringContext.getBean(ChannelRepository.class);
+            this.channelMembershipRepository = SpringContext.getBean(ChannelMembershipRepository.class);
+            this.messageRepository = SpringContext.getBean(MessageRepository.class);
+        }
+
+        //if user is already connected
+        if (userSessionMap.containsKey(userId)) {
             session.getBasicRemote().sendText("Username already exists");
             session.close();
             return;
         }
 
-        sessionUsernameMap.put(session, username);
-        usernameSessionMap.put(username, session);
-        sendMessageToPArticularUser(username, "Welcome " + username);
-        broadcast(username + " joined");
+        sessionUserMap.put(session, userId);
+        userSessionMap.put(userId, session);
+
+        sessionChannelMap.put(session, channelId);
+        channelSessionMap.put(channelId, session);
+
+        ChannelMembership channelMembership = channelMembershipRepository.findByChannelIdAndUserId(channelId, userId).orElse(null);
+        if (channelMembership == null) {
+            session.close();
+            return;
+        }
+
+        channelMembership.setLastReadMessage(LocalDateTime.now());
+
+        User user = userRepository.findById(userId).orElse(null);
+        sendMessageToPArticularUser(userId, "Welcome " + user.getName());
     }
 
     @OnMessage
@@ -68,66 +109,75 @@ public class ChatServer {
             return;
         }
 
-        String username = sessionUsernameMap.get(session);
+        Long userId = sessionUserMap.get(session);
+        Long channelId = sessionChannelMap.get(session);
 
-        logger.info("[onMessage] " + username + ": " + message);
+        User user = userRepository.findById(userId).orElse(null);
+        Channel channel = channelRepository.findById(channelId).orElse(null);
+        ChannelMembership channelMembership =  channelMembershipRepository.findByChannelIdAndUserId(channelId,userId).orElse(null);
 
-        // Direct message to a user using the format "@username <message>"
-        if (message.startsWith("@")) {
+        logger.info("[onMessage] " + userId + ": " + message);
 
-            // split by space
-            String[] split_msg =  message.split("\\s+");
+        // Direct message to a user using the format "@username <message> not yet implimented"
 
-            // Combine the rest of message
-            StringBuilder actualMessageBuilder = new StringBuilder();
-            for (int i = 1; i < split_msg.length; i++) {
-                actualMessageBuilder.append(split_msg[i]).append(" ");
-            }
-            String destUserName = split_msg[0].substring(1);    //@username and get rid of @
-            String actualMessage = actualMessageBuilder.toString();
-            sendMessageToPArticularUser(destUserName, "[DM from " + username + "]: " + actualMessage);
-            sendMessageToPArticularUser(username, "[DM from " + username + "]: " + actualMessage);
+        if (channel == null || channelMembership == null || user == null) {
+            throw new RuntimeException("Invalid channel, user or membership");
         }
-        else { // Message to whole chat
-            broadcast(username + ": " + message);
-        }
+
+        Message m = new Message();
+        m.setBody(message);
+        m.setChannel(channel);              // owning side
+        m.setUser(user);                    // owning side
+        m.setDateTime(LocalDateTime.now());
+
+// Persist on owning side; do NOT touch channel.getMessages()/user.getMessages()
+        messageRepository.save(m);
+
+// Update membership timestamp explicitly (and persist)
+        channelMembership.setLastReadMessage(LocalDateTime.now());
+        channelMembershipRepository.save(channelMembership);
+
+        broadcast(user.getName() + ": " + message);
 
     }
 
     @OnClose
     public void onClose(Session session) {
-        String username = sessionUsernameMap.remove(session);
-        if (username != null) usernameSessionMap.remove(username);
+        Long userId = sessionUserMap.remove(session);
+        if (userId != null) userSessionMap.remove(userId);
+        logger.info("[onClose] " + userId);
 
-        // server side log
-        logger.info("[onClose] " + username);
-
-        // send the message to chat
-        broadcast(username + " disconnected");
-
+        String name = "User#" + userId;
+        if (userId != null) {
+            User temp = userRepository.findById(userId).orElse(null);
+            if (temp != null && temp.getName() != null) name = temp.getName();
+        }
+        broadcast(name + " disconnected");
     }
+
 
     @OnError
     public void onError(Session session, Throwable throwable) {
-
-        // get the username from session-username mapping
-        String username = sessionUsernameMap.get(session);
-
-        // do error handling here
-        logger.info("[onError]" + username + ": " + throwable.getMessage());
+        Long uid = (session != null) ? sessionUserMap.get(session) : null;
+        String name = "unknown";
+        if (uid != null) {
+            User temp = userRepository.findById(uid).orElse(null);
+            if (temp != null && temp.getName() != null) name = temp.getName();
+        }
+        logger.info("[onError]" + name + ": " + (throwable != null ? throwable.getMessage() : "null"));
     }
 
     // ---- broadcast helpers (unchanged) ----
-    private void sendMessageToPArticularUser(String username, String message) {
+    private void sendMessageToPArticularUser(Long id, String message) {
         try {
-            usernameSessionMap.get(username).getBasicRemote().sendText(message);
+            userSessionMap.get(id).getBasicRemote().sendText(message);
         } catch (IOException e) {
             logger.info("[DM Exception] " + e.getMessage());
         }
     }
 
     private void broadcast(String message) {
-        sessionUsernameMap.forEach((session, username) -> {
+        sessionUserMap.forEach((session, user) -> {
             try {
                 session.getBasicRemote().sendText(message);
             } catch (IOException e) {
@@ -142,10 +192,10 @@ public class ChatServer {
         // Close reason text max ~123 bytes per RFC 6455 → keep it short
         CloseReason cr = new CloseReason(CloseReason.CloseCodes.SERVICE_RESTART, reason);
         // Copy to avoid ConcurrentModification while closing
-        for (Session s : new ArrayList<>(sessionUsernameMap.keySet())) {
+        for (Session s : new ArrayList<>(sessionUserMap.keySet())) {
             try { if (s.isOpen()) s.close(cr); } catch (IOException ignored) {}
         }
-        sessionUsernameMap.clear();
-        usernameSessionMap.clear();
+        sessionUserMap.clear();
+        userSessionMap.clear();
     }
 }

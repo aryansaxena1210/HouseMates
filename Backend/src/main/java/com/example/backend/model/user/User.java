@@ -8,6 +8,7 @@ import com.example.backend.model.house.House;
 import com.example.backend.model.task.Task;
 import com.example.backend.model.user_permission.UserPermission;
 import com.fasterxml.jackson.annotation.JsonBackReference;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonManagedReference;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
@@ -22,6 +23,7 @@ import java.util.List;
 @Setter
 @Table(name="users")
 @Entity
+@JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
 public class User {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -55,9 +57,12 @@ public class User {
     public void leave(ChannelMembership m) { memberships.remove(m); m.setUser(null); }
 
     @OneToMany(mappedBy = "user", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
-    @JsonBackReference("user-messages")
+    @JsonBackReference("message-user")
     @ToString.Exclude
     private List<Message> messages = new ArrayList<>();
+
+    public void addMessage(Message m) {messages.add(m); m.setUser(this);}
+    public void removeMessage(Message m) {messages.add(m); m.setUser(null);}
 
     @OneToOne
     UserPermission permissions;

@@ -40,7 +40,7 @@ public class ChannelMembership {
     @Column(nullable = false)
     private LocalDateTime joinedAt = LocalDateTime.now();
 
-    private Long lastReadMessageId;        // or LocalDateTime lastReadAt
+    private LocalDateTime lastReadMessage;        // or LocalDateTime lastReadAt
     private boolean muted = false;
 
 }
