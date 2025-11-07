@@ -1,7 +1,6 @@
 package com.example.backend.model.channel;
 
-import com.example.backend.model.channel.Channel;
-import com.example.backend.model.user.Role;
+import com.example.backend.model.user.ChannelRole;
 import com.example.backend.model.user.User;
 import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.*;
@@ -35,7 +34,7 @@ public class ChannelMembership {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private Role role = Role.MEMBER;       // OWNER, ADMIN, MEMBER, etc.
+    private ChannelRole channelRole = ChannelRole.MEMBER;       // OWNER, ADMIN, MEMBER, etc.
 
     @Column(nullable = false)
     private LocalDateTime joinedAt = LocalDateTime.now();

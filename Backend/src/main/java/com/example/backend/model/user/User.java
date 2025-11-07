@@ -1,6 +1,5 @@
 package com.example.backend.model.user;
 
-import com.example.backend.model.channel.Channel;
 import com.example.backend.model.channel.ChannelMembership;
 import com.example.backend.model.event.Event;
 import com.example.backend.model.message.Message;
@@ -9,7 +8,6 @@ import com.example.backend.model.task.Task;
 import com.example.backend.model.user_permission.UserPermission;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.fasterxml.jackson.annotation.JsonManagedReference;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -67,5 +65,5 @@ public class User {
     @OneToOne
     UserPermission permissions;
 
-    private Role role = Role.MEMBER;
+    private UserRole role = UserRole.MEMBER;
 }
