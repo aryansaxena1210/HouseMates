@@ -114,8 +114,7 @@ public class AnnouncementService {
         return announcementRepository.findByHouseIdOrderByTimestampDesc(houseId);
     }
 
-
-
-
-
+    public void deleteAnnouncement(Long id){
+        announcementRepository.removeAnnouncementsById(id);
+    }
 }

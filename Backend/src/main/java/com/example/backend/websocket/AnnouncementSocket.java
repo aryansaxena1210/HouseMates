@@ -1,6 +1,7 @@
 package com.example.backend.websocket;
 
 import com.example.backend.model.announcement.Announcement;
+import com.example.backend.repository.AnnouncementRepository;
 import com.example.backend.service.AnnouncementService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -12,6 +13,7 @@ import jakarta.websocket.server.PathParam;
 import jakarta.websocket.server.ServerEndpoint;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
+import org.springframework.web.bind.annotation.DeleteMapping;
 
 import java.io.IOException;
 import java.util.Map;
@@ -26,6 +28,8 @@ public class AnnouncementSocket {
 
 
     private static AnnouncementService announcementService;
+    private AnnouncementRepository announcementRepository;
+
     @Autowired
     public void setAnnouncementService(AnnouncementService announcementService){
         AnnouncementSocket.announcementService = announcementService;
@@ -67,5 +71,8 @@ public class AnnouncementSocket {
         }
     }
 
-
+    @DeleteMapping("/{annoucementId}")
+    public void deleteAnnouncement(@PathParam("announcementId") Long annoucementId){
+        announcementService.deleteAnnouncement(annoucementId);
+    }
 }
