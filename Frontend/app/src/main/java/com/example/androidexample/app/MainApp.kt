@@ -46,6 +46,7 @@ import com.example.androidexample.features.chat.ui.ChannelScreen
 import com.example.androidexample.features.chat.ui.ChatConversationScreen
 import com.example.androidexample.features.chat.viewmodel.ChatViewModel
 import androidx.compose.ui.unit.dp
+import com.example.androidexample.features.chat.model.ChatViewModelFactory
 import com.example.androidexample.features.user.UserSession
 
 
@@ -82,8 +83,6 @@ fun MainApp(userName: String = "there") {
                 )
             }
 
-
-
             composable("channel") {
                 ChannelScreen(
                     onBack = { navController.popBackStack() }
@@ -94,7 +93,9 @@ fun MainApp(userName: String = "there") {
                 arguments = listOf(navArgument("chatName") { type = NavType.StringType })
             ) { backStackEntry ->
                 val chatName = backStackEntry.arguments?.getString("chatName") ?: "Announcements"
-                val chatViewModel: ChatViewModel = viewModel(backStackEntry) // pass the NavBackStackEntry
+                val chatViewModel: ChatViewModel = viewModel(
+                    factory = ChatViewModelFactory(userId = userName) // pass your userName or ID
+                )
                 ChatConversationScreen(
                     userName = userName,
                     chatName = chatName,

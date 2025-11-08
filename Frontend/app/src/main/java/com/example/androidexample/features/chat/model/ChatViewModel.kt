@@ -12,14 +12,18 @@ import kotlinx.coroutines.launch
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
-class ChatViewModel : ViewModel() {
+class ChatViewModel(private val userId: String) : ViewModel() {
 
-    private val socketRepo = ChatSocketRepository("ws://<host>:<port>/ws/channels/{channelId}/user/{userId}")
+    private val socketRepo =
+        ChatSocketRepository("ws://<host>:<port>/ws/channels/{channelId}/user/$userId")
+
     private val _messages = MutableStateFlow<List<Message>>(emptyList())
     val messages: StateFlow<List<Message>> = _messages
 
     private var chatJob: kotlinx.coroutines.Job? = null
     private var connectedChat: String? = null
+
+    private val timeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
     fun connect(chatName: String) {
         if (connectedChat == chatName && chatJob?.isActive == true) return
@@ -29,11 +33,12 @@ class ChatViewModel : ViewModel() {
 
         chatJob = viewModelScope.launch {
             try {
+
                 socketRepo.connectToChat(chatName).collect { text ->
                     val msg = Message(
                         sender = "Other",
                         content = text,
-                        timestamp = LocalDateTime.now().format(DateTimeFormatter.ISO_LOCAL_TIME)
+                        timestamp = LocalDateTime.now().format(timeFormatter)
                     )
                     _messages.value = _messages.value + msg
                 }
@@ -53,9 +58,9 @@ class ChatViewModel : ViewModel() {
             try {
                 socketRepo.sendMessage(chatName, text)
                 val msg = Message(
-                    sender = "Me",
+                    sender = userId,
                     content = text,
-                    timestamp = LocalDateTime.now().format(DateTimeFormatter.ISO_LOCAL_TIME)
+                    timestamp = LocalDateTime.now().format(timeFormatter)
                 )
                 _messages.value = _messages.value + msg
             } catch (e: Exception) {
