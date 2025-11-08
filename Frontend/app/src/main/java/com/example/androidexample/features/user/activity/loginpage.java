@@ -122,10 +122,15 @@ public class loginpage extends AppCompatActivity {
                 if (response.isSuccessful()) {
                     // If login is successful
                     User user = response.body();
-                    if (user != null) {
-                        // Show the successful login message
-                        Toast.makeText(getApplicationContext(), "Login Successful: " + user.getEmail(), Toast.LENGTH_SHORT).show();
+                    Long idAsLong = Long.valueOf(user.getId());
+                    com.example.androidexample.features.user.UserSession.userId = idAsLong;
+                    com.example.androidexample.features.user.UserSession.userName = user.getName();
+                    com.example.androidexample.features.user.UserSession.userEmail = user.getEmail();
+                    if (user.house != null) {
+                        com.example.androidexample.features.user.UserSession.houseId = user.house.id;
                     }
+                    com.example.androidexample.features.user.UserSession.role = user.role;
+
                 } else {
                     // If login failed
                     Toast.makeText(getApplicationContext(), "Login Failed: " + response.message(), Toast.LENGTH_SHORT).show();
