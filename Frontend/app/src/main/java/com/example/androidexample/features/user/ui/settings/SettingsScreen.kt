@@ -50,9 +50,18 @@ fun SettingsScreen(onDeleted: () -> Unit = {}) {
         OutlinedTextField(
             value = state.name,
             onValueChange = vm::onNameChange,
-            label = { Text("Name") },
+            label = { Text("Name", color = Color.White) },
             singleLine = true,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            colors = OutlinedTextFieldDefaults.colors(
+            focusedTextColor = Color.White,
+            unfocusedTextColor = Color.White,
+            cursorColor = Color.White,
+            focusedBorderColor = Color.White,
+            unfocusedBorderColor = Color.Gray,
+            focusedLabelColor = Color.White,
+            unfocusedLabelColor = Color.White
+        )
         )
 
         Spacer(Modifier.height(12.dp))
@@ -60,9 +69,19 @@ fun SettingsScreen(onDeleted: () -> Unit = {}) {
         OutlinedTextField(
             value = state.email,
             onValueChange = vm::onEmailChange,
-            label = { Text("Email") },
+            label = { Text("Email", color = Color.White) },
             singleLine = true,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedTextColor = Color.White,
+                unfocusedTextColor = Color.White,
+                cursorColor = Color.White,
+                focusedBorderColor = Color.White,
+                unfocusedBorderColor = Color.Gray,
+                focusedLabelColor = Color.White,
+                unfocusedLabelColor = Color.White
+            )
+
         )
 
         Spacer(Modifier.height(12.dp))

@@ -38,7 +38,6 @@
             android:src="@android:drawable/ic_input_add"
             android:contentDescription="Add Task"
             android:scaleType="center"
-            android:tint="#FFFFFF"
             android:padding="8dp"/>
     </LinearLayout>
 
