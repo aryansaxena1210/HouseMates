@@ -118,12 +118,21 @@ public class SignUp extends AppCompatActivity {
             Toast.makeText(this, "Select a house", Toast.LENGTH_SHORT).show();
             return;
         }
+        // after Toast "Sign Up Successful!"
         long houseId = houses.get(spinnerHouse.getSelectedItemPosition()).getId();
 
         UserRegisterRequest req = new UserRegisterRequest(email, password, name, houseId);
         userRepository.register(req).enqueue(new Callback<Boolean>() {
             @Override public void onResponse(Call<Boolean> call, Response<Boolean> response) {
                 if (response.isSuccessful() && Boolean.TRUE.equals(response.body())) {
+                    // save only after a real success
+                    getSharedPreferences("hm_session", MODE_PRIVATE)
+                            .edit()
+                            .putLong("house_id", houseId)
+                            .apply();
+
+                    com.example.androidexample.features.user.UserSession.houseId = houseId;
+
                     Toast.makeText(SignUp.this, "Sign Up Successful!", Toast.LENGTH_SHORT).show();
                     finish();
                 } else {

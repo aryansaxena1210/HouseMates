@@ -4,5 +4,12 @@ data class HouseDto(
     val id: Long? = null,
     val name: String? = null,
     val address: String? = null,
-    val greek: Boolean? = null
-)
+    val greek: Boolean? = null,
+    val users: List<UserRef>? = null
+) {
+    data class UserRef(
+        val id: Long?,
+        val name: String?,
+        val email: String?
+    )
+}
