@@ -14,10 +14,17 @@ class ChatActivity : ComponentActivity() {
         WindowCompat.setDecorFitsSystemWindows(window, true)
         window.statusBarColor = ChatColors.Background.toArgb()
 
-        val userName = intent.getStringExtra("user_name") ?: UserSession.userName ?: "User"
+        val userName = intent.getStringExtra("user_name") ?: (UserSession.userName ?: "User")
+        val userId   = UserSession.userId ?: -1L
+        // TODO: pass a real channelId via intent; fallback to 1 for now
+        val channelId = intent.getLongExtra("channel_id", 1L)
 
         setContent {
-            ChatScreen(userName)
+            ChatScreen(
+                userName = userName,
+                userId = userId,
+                channelId = channelId
+            )
         }
     }
 }

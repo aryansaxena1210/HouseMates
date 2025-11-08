@@ -41,6 +41,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.example.androidexample.features.user.UserSession
 
 @Composable
 fun MainApp(userName: String = "there") {
@@ -65,7 +66,15 @@ fun MainApp(userName: String = "there") {
                 })
             }
 
-            composable(Route.Messages.path) { ChatScreen(userName) }
+            composable(Route.Messages.path) {
+                val uid = UserSession.userId ?: -1L
+                val channelId = 1L
+                ChatScreen(
+                    userName = userName,
+                    userId = uid,
+                    channelId = channelId
+                )
+            }
 
             composable(Route.Profile.path) {
                 ProfileScreen(
