@@ -8,6 +8,9 @@ import retrofit2.Response
 import retrofit2.http.*
 
 interface UserApi {
+    @GET("users")
+    suspend fun getUsers(): List<UserDto>
+
     @POST("/users/login")
     suspend fun login(@Body body: UserLoginRequest): Response<UserDto>
 

@@ -42,10 +42,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.unit.Dp
 
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.androidexample.features.chat.ui.ChannelScreen
 import com.example.androidexample.features.chat.ui.ChatConversationScreen
 import com.example.androidexample.features.chat.viewmodel.ChatViewModel
-import androidx.compose.ui.unit.dp
 import com.example.androidexample.features.chat.model.ChatViewModelFactory
 import com.example.androidexample.features.user.UserSession
 
@@ -74,31 +72,36 @@ fun MainApp(userName: String = "there") {
             }
 
             composable(Route.Messages.path) {
+                val userId: Long = UserSession.userId ?: 1L
+                var openCreate by remember { mutableStateOf(false) }
 
                 ChatScreen(
-                    userName = userName,
-                    onChatClick = { chatName ->
-                        navController.navigate("subchat/$chatName")
-                    }
+                    userId = userId,
+                    onChatClick = { channelId, channelName ->
+                        navController.navigate("subchat/$channelId/$channelName")
+                    },
+                    onRequestCreate = { openCreate = true }
                 )
             }
 
-            composable("channel") {
-                ChannelScreen(
-                    onBack = { navController.popBackStack() }
-                )
-            }
+
             composable(
-                "subchat/{chatName}",
-                arguments = listOf(navArgument("chatName") { type = NavType.StringType })
-            ) { backStackEntry ->
-                val chatName = backStackEntry.arguments?.getString("chatName") ?: "Announcements"
-                val chatViewModel: ChatViewModel = viewModel(
-                    factory = ChatViewModelFactory(userId = userName) // pass your userName or ID
+                "subchat/{channelId}/{chatName}",
+                arguments = listOf(
+                    navArgument("channelId") { type = NavType.LongType },
+                    navArgument("chatName")  { type = NavType.StringType }
                 )
+            ) { backStackEntry ->
+                val channelId = backStackEntry.arguments?.getLong("channelId") ?: return@composable
+                val userId: Long = com.example.androidexample.features.user.UserSession.userId ?: 1L
+
+                val chatViewModel: ChatViewModel = viewModel(
+                    factory = com.example.androidexample.features.chat.model.ChatViewModelFactory(userId = userId)
+                )
+
                 ChatConversationScreen(
-                    userName = userName,
-                    chatName = chatName,
+                    currentUserId = userId,
+                    channelId = channelId,
                     viewModel = chatViewModel
                 )
             }
