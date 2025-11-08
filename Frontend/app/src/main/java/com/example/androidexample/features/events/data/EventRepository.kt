@@ -6,6 +6,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import com.example.androidexample.core.network.NetworkModule
+import com.example.androidexample.features.user.UserSession
 
 class EventRepository(
     private val api: EventApi = NetworkModule.retrofit.create(EventApi::class.java)
@@ -24,9 +25,11 @@ class EventRepository(
             description = dto.description
         )
     }
-
-    suspend fun fetchAll(): List<Event> =
-        api.getAllEvents().mapNotNull(::dtoToEvent)
+    suspend fun fetchAll(): List<Event> {
+        val uid = UserSession.userId
+        val raw = if (uid != null) api.getEventsPostedBy(uid) else api.getAllEvents()
+        return raw.mapNotNull(::dtoToEvent)
+    }
 
     suspend fun create(
         title: String,
@@ -44,7 +47,9 @@ class EventRepository(
                 eventDescription = description,
                 eventLocation = location,
                 eventDateTime = ldt.format(isoFormatter),
-                eventDuration = durationMinutes
+                eventDuration = durationMinutes,
+                userId = UserSession.userId,                 // pass current user
+                houseId = UserSession.houseId ?: 1L          // MUST : use session
             )
         )
         return dtoToEvent(created)!!
@@ -55,10 +60,10 @@ class EventRepository(
 
     suspend fun update(
         id: String,
-        title: String,
+        title: String?,
         description: String?,
         location: String?,
-        dateTime: LocalDateTime,
+        dateTime: LocalDateTime?,
         durationMinutes: Int
     ): Event {
         val updated = api.updateEvent(
@@ -67,8 +72,9 @@ class EventRepository(
                 eventName = title,
                 eventDescription = description,
                 eventLocation = location,
-                eventDateTime = dateTime.format(isoFormatter),
-                eventDuration = durationMinutes
+                eventDateTime = dateTime?.format(isoFormatter),
+                eventDuration = durationMinutes,
+                userId = UserSession.userId ?: 0L   // 0 → leave user unchanged
             )
         )
         return dtoToEvent(updated)!!
