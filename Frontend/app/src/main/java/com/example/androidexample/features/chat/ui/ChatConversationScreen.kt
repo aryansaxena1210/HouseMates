@@ -1,26 +1,24 @@
 package com.example.androidexample.features.chat.ui
 
 import android.widget.Toast
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.androidexample.features.chat.model.Message
 import com.example.androidexample.features.chat.theme.ChatColors
 import com.example.androidexample.features.chat.viewmodel.ChatViewModel
 import java.time.LocalDateTime
-import java.time.LocalTime
 import java.time.format.DateTimeFormatter
+import java.time.ZonedDateTime
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -33,60 +31,30 @@ fun ChatConversationScreen(
     val messages: List<Message> by viewModel.getMessages(safeChatName).collectAsState(initial = emptyList())
     var inputText by remember { mutableStateOf("") }
     val context = LocalContext.current
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    val timeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
-    Column(modifier = Modifier.fillMaxSize()) {
-
-        TopAppBar(
-            title = { Text(text = safeChatName, color = Color.White) },
-            colors = TopAppBarDefaults.topAppBarColors(containerColor = ChatColors.Accent)
-        )
-
+    Column(Modifier.fillMaxSize()) {
         LazyColumn(
-            modifier = Modifier
-                .weight(1f)
-                .padding(horizontal = 8.dp),
-            contentPadding = PaddingValues(vertical = 8.dp)
+            state = listState,
+            modifier = Modifier.weight(1f),
+            reverseLayout = false,
+            contentPadding = PaddingValues(8.dp)
         ) {
             items(messages) { msg ->
-                val isUser = msg.sender.equals(userName, ignoreCase = true)
-                val bubbleColor = if (isUser) ChatColors.Accent else Color.Gray
-                val alignment = if (isUser) Alignment.End else Alignment.Start
+                ChatBubble(msg, userName, timeFormatter)
+            }
+        }
 
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 4.dp),
-                    horizontalAlignment = alignment
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .background(
-                                color = bubbleColor,
-                                shape = RoundedCornerShape(16.dp)
-                            )
-                            .padding(horizontal = 12.dp, vertical = 8.dp)
-                            .widthIn(max = 280.dp)
-                    ) {
-                        Text(
-                            text = msg.content,
-                            color = Color.White,
-                            style = MaterialTheme.typography.bodyMedium,
-                            textAlign = if (isUser) TextAlign.End else TextAlign.Start
-                        )
-                    }
-
-                    Text(
-                        text = formatTimestamp(msg.timestamp),
-                        color = Color.LightGray,
-                        fontSize = 10.sp,
-                        modifier = Modifier.padding(top = 2.dp, end = 4.dp)
-                    )
-                }
+        LaunchedEffect(messages.size) {
+            scope.launch {
+                listState.animateScrollToItem(messages.size)
             }
         }
 
         Row(
-            modifier = Modifier
+            Modifier
                 .fillMaxWidth()
                 .padding(8.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -112,20 +80,51 @@ fun ChatConversationScreen(
     }
 }
 
-private fun formatTimestamp(timestamp: String): String {
-    return try {
-        when {
-            timestamp.contains("T") -> {
-                LocalDateTime.parse(timestamp)
-                    .format(DateTimeFormatter.ofPattern("HH:mm"))
-            }
-            timestamp.contains(":") -> {
-                LocalTime.parse(timestamp)
-                    .format(DateTimeFormatter.ofPattern("HH:mm"))
-            }
-            else -> timestamp
+@Composable
+fun ChatBubble(message: Message, currentUser: String, formatter: DateTimeFormatter) {
+    val isMe = message.sender == currentUser
+    val alignment = if (isMe) Alignment.End else Alignment.Start
+    val bubbleColor = if (isMe) ChatColors.Accent else ChatColors.Divider
+
+    val formattedTime = try {
+
+        val dt = LocalDateTime.parse(message.timestamp, DateTimeFormatter.ISO_DATE_TIME)
+        dt.format(DateTimeFormatter.ofPattern("HH:mm"))
+    } catch (e1: Exception) {
+        try {
+            val dt = ZonedDateTime.parse(message.timestamp)
+            dt.format(DateTimeFormatter.ofPattern("HH:mm"))
+        } catch (e2: Exception) {
+            message.timestamp.take(5)
         }
-    } catch (e: Exception) {
-        timestamp
+    }
+
+    Column(
+        horizontalAlignment = alignment,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp, horizontal = 8.dp)
+    ) {
+        Surface(
+            color = bubbleColor,
+            shape = MaterialTheme.shapes.medium,
+            tonalElevation = 2.dp,
+            shadowElevation = 4.dp,
+            modifier = Modifier
+                .widthIn(min = 120.dp, max = 300.dp)
+                .padding(2.dp)
+        ) {
+            Text(
+                text = message.content,
+                color = Color.White,
+                modifier = Modifier.padding(12.dp) // bigger padding for bigger bubble
+            )
+        }
+        Text(
+            text = formattedTime,
+            style = MaterialTheme.typography.labelSmall,
+            color = ChatColors.Text,
+            modifier = Modifier.padding(top = 2.dp)
+        )
     }
 }
