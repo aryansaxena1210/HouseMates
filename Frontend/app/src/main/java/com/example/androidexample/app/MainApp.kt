@@ -40,7 +40,10 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.unit.Dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.androidexample.features.chat.ui.ChannelScreen
+import com.example.androidexample.features.chat.ui.ChatConversationScreen
+import com.example.androidexample.features.chat.viewmodel.ChatViewModel
 
 @Composable
 fun MainApp(userName: String = "there") {
@@ -66,8 +69,14 @@ fun MainApp(userName: String = "there") {
             }
 
             composable(Route.Messages.path) {
-                ChatScreen(userName = userName)
+                ChatScreen(
+                    userName = userName,
+                    onChatClick = { chatName ->
+                        navController.navigate("subchat/$chatName")
+                    }
+                )
             }
+
 
 
             composable("channel") {
@@ -75,6 +84,19 @@ fun MainApp(userName: String = "there") {
                     onBack = { navController.popBackStack() }
                 )
             }
+            composable(
+                "subchat/{chatName}",
+                arguments = listOf(navArgument("chatName") { type = NavType.StringType })
+            ) { backStackEntry ->
+                val chatName = backStackEntry.arguments?.getString("chatName") ?: "Announcements"
+                val chatViewModel: ChatViewModel = viewModel(backStackEntry) // pass the NavBackStackEntry
+                ChatConversationScreen(
+                    userName = userName,
+                    chatName = chatName,
+                    viewModel = chatViewModel
+                )
+            }
+
 
 
             composable(Route.Profile.path) {
