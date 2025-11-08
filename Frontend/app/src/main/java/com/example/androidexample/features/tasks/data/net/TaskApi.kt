@@ -1,3 +1,4 @@
+// features/tasks/data/net/TaskApi.kt
 package com.example.androidexample.features.tasks.data.net
 
 import retrofit2.http.*
@@ -5,6 +6,9 @@ import retrofit2.http.*
 interface TaskApi {
     @GET("/tasks")
     suspend fun getAll(): List<TaskDto>
+
+    @GET("/users/{id}/tasks")
+    suspend fun getForUser(@Path("id") id: Long): List<TaskDto>
 
     @GET("/tasks/{id}")
     suspend fun getById(@Path("id") id: Long): TaskDto

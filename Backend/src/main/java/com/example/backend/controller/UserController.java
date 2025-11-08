@@ -1,8 +1,14 @@
 package com.example.backend.controller;
 
 
+import com.example.backend.model.house.House;
 import com.example.backend.model.user.*;
+import com.example.backend.model.user_permission.UserPermission;
+import com.example.backend.repository.HouseRepository;
+import com.example.backend.repository.UserPermissionsRepository;
 import com.example.backend.repository.UserRepository;
+import com.example.backend.service.UserRoleService;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -13,9 +19,19 @@ import java.util.Optional;
 public class UserController {
 
     private final UserRepository userRepository;
+    private final HouseRepository houseRepository;
+    private final UserRoleService userRoleService;
+    private final UserPermissionsRepository userPermissionsRepository;
 
-    public UserController(UserRepository userRepository) {
+    public UserController(UserRepository userRepository,
+                          HouseRepository houseRepository,
+                          UserRoleService userRoleService,
+                          UserPermissionsRepository userPermissionsRepository) {
+
         this.userRepository = userRepository;
+        this.houseRepository = houseRepository;
+        this.userRoleService = userRoleService;
+        this.userPermissionsRepository = userPermissionsRepository;
     }
 
 
@@ -38,6 +54,22 @@ public class UserController {
         newUser.setEmail(request.getEmail());
         newUser.setPasswordHash(request.getPasswordHash());
         newUser.setName(request.getName());
+        House house = houseRepository.findById(request.getHouseId()).orElseThrow(
+                ()-> new RuntimeException("House with " + request.getHouseId() + " Id does not exist") );
+        newUser.setHouse(house);
+
+        //user permissions
+        UserPermission permission;
+        if(house.getUsers().isEmpty()) {
+            permission = new UserPermission(true, true, true, true);
+            newUser.setRole(Role.OWNER);
+        }
+        else
+            permission = new UserPermission(); //note : roll will be set by default to member
+        newUser.setPermissions(permission);
+
+        userPermissionsRepository.save(permission);
+
 
         userRepository.save(newUser);
         return true;
@@ -58,6 +90,10 @@ public class UserController {
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
         if (request.getEmail() != null) {
+            Optional<User> temp = userRepository.findByEmail(request.getEmail());
+            if(temp.isPresent()){
+                throw new RuntimeException("Cannot change email as an account with same email is already present");
+            }
             user.setEmail(request.getEmail());
         }
         if (request.getName() != null) {
@@ -98,5 +134,17 @@ public class UserController {
     @GetMapping()
     public List<User> getAllUsers(){
         return userRepository.findAll();
+    }
+
+    //NOTE : all params are QUERY params
+    @PutMapping("/permissions/update")
+    public ResponseEntity<String> adminUpdateUserPermissions(
+            @RequestParam Long ownerId,
+            @RequestParam Long userId,
+            @RequestBody UserPermission userPermission
+    ){
+        userRoleService.ownerChangeUserPermissions(ownerId, userId, userPermission);
+
+        return ResponseEntity.ok("User permissions updated successfully!");
     }
 }

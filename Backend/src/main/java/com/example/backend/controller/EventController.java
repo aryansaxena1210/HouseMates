@@ -3,8 +3,10 @@ package com.example.backend.controller;
 import com.example.backend.model.event.Event;
 import com.example.backend.model.event.EventCreateRequest;
 import com.example.backend.model.event.EventUpdateRequest;
+import com.example.backend.model.house.House;
 import com.example.backend.model.user.User;
 import com.example.backend.repository.EventRepository;
+import com.example.backend.repository.HouseRepository;
 import com.example.backend.repository.UserRepository;
 import org.springframework.web.bind.annotation.*;
 
@@ -16,10 +18,12 @@ public class EventController {
 
     private final EventRepository eventRepository;
     private final UserRepository userRepository;
+    private final HouseRepository houseRepository;
 
-    public EventController(EventRepository eventRepository, UserRepository userRepository) {
+    public EventController(EventRepository eventRepository, UserRepository userRepository, HouseRepository houseRepository) {
         this.eventRepository = eventRepository;
         this.userRepository = userRepository;
+        this.houseRepository = houseRepository;
     }
 
     // CREATE (with optional postedBy user)
@@ -33,9 +37,22 @@ public class EventController {
         event.setLocation(request.getEventLocation());
         System.out.println(request.getUserId());
         // Assign user who posted it
+
         if (request.getUserId() != null) {
             User user = userRepository.findById(request.getUserId()).orElseThrow();
             event.setUser(user);
+            user.getEvents().add(event);
+        }
+
+        if (request.getHouseId() != null) {
+            House house = houseRepository.findById(request.getHouseId()).orElseThrow();
+            event.setHouse(house);
+            house.getEvents().add(event);
+        }
+
+        if (request.getHouseId() != null) {
+            House house = houseRepository.findById(request.getHouseId()).orElseThrow();
+            event.setHouse(house);
         }
 
         return eventRepository.save(event);

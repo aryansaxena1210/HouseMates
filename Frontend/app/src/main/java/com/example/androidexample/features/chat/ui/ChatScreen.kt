@@ -56,7 +56,9 @@ fun ChatScreen(userName: String, onChatClick: (String) -> Unit) {
                         .padding(vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+
                     Box(
+
                         modifier = Modifier
                             .size(48.dp)
                             .clip(CircleShape)
@@ -97,6 +99,7 @@ fun ChatScreen(userName: String, onChatClick: (String) -> Unit) {
                 }
 
                 Divider(color = ChatColors.Divider, thickness = 0.4.dp)
+
             }
         }
     }

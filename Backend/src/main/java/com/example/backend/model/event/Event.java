@@ -2,7 +2,9 @@
 
 package com.example.backend.model.event;
 
+import com.example.backend.model.house.House;
 import com.example.backend.model.user.User;
+import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -32,4 +34,9 @@ public class Event {
     @JsonManagedReference("user-events")   // <- JSON owner: when serializing Event, include its user
     @ToString.Exclude
     private User user;
+
+    @ManyToOne(optional = false)
+    @JsonBackReference("house-event")
+    @ToString.Exclude
+    private House house;
 }

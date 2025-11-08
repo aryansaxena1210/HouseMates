@@ -40,10 +40,14 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.unit.Dp
+
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.androidexample.features.chat.ui.ChannelScreen
 import com.example.androidexample.features.chat.ui.ChatConversationScreen
 import com.example.androidexample.features.chat.viewmodel.ChatViewModel
+import androidx.compose.ui.unit.dp
+import com.example.androidexample.features.user.UserSession
+
 
 @Composable
 fun MainApp(userName: String = "there") {
@@ -69,6 +73,7 @@ fun MainApp(userName: String = "there") {
             }
 
             composable(Route.Messages.path) {
+
                 ChatScreen(
                     userName = userName,
                     onChatClick = { chatName ->
