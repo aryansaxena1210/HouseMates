@@ -137,7 +137,7 @@ public class ChatServer {
         channelMembership.setLastReadMessage(LocalDateTime.now());
         channelMembershipRepository.save(channelMembership);
 
-        broadcast(user.getName() + ": " + message);
+        broadcast(user.getName() + ": " + message, session);
 
     }
 
@@ -148,11 +148,13 @@ public class ChatServer {
         logger.info("[onClose] " + userId);
 
         String name = "User#" + userId;
+
+
+        broadcast(name + " disconnected",  session);
         if (userId != null) {
             User temp = userRepository.findById(userId).orElse(null);
             if (temp != null && temp.getName() != null) name = temp.getName();
         }
-        broadcast(name + " disconnected");
     }
 
 
@@ -176,12 +178,14 @@ public class ChatServer {
         }
     }
 
-    private void broadcast(String message) {
+    private void broadcast(String message, Session from) {
         sessionUserMap.forEach((session, user) -> {
-            try {
-                session.getBasicRemote().sendText(message);
-            } catch (IOException e) {
-                logger.info("[Broadcast Exception] " + e.getMessage());
+            if (session != from){
+                try {
+                    session.getBasicRemote().sendText(message);
+                } catch (IOException e) {
+                    logger.info("[Broadcast Exception] " + e.getMessage());
+                }
             }
         });
     }
