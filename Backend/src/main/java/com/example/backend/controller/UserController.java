@@ -147,4 +147,5 @@ public class UserController {
 
         return ResponseEntity.ok("User permissions updated successfully!");
     }
+
 }

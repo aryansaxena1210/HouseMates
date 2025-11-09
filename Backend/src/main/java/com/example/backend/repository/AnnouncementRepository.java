@@ -6,7 +6,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.List;
 
 public interface AnnouncementRepository extends JpaRepository<Announcement, Long> {
-    List<Announcement> findByHouseIdOrderByTimestampDesc(String houseId);
+    List<Announcement> findByHouseIdOrderByTimestampDesc(Long houseId);
 
     void removeAnnouncementsById(Long id);
 }

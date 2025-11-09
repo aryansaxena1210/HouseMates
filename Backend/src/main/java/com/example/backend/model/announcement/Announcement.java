@@ -19,7 +19,7 @@ public class Announcement {
     private String message;
 
     //TODO change to @one-to-one 'House house' instead of string
-    String houseId;
+    Long houseId;
 
     @ManyToOne
     private User sender;

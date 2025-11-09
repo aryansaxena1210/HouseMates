@@ -1,12 +1,13 @@
 package com.example.backend.controller;
 
+import com.example.backend.model.announcement.Announcement;
 import com.example.backend.service.AnnouncementService;
 import jakarta.transaction.Transactional;
+import jakarta.websocket.server.PathParam;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/announcements/{houseId}")
@@ -23,5 +24,12 @@ public class AnnouncementController {
     @DeleteMapping("/{announcementId}")
     public void deleteAnnouncement(@PathVariable Long announcementId) {
         announcementService.deleteAnnouncement(announcementId);
+    }
+
+    @GetMapping
+    public List<Announcement> getAnnouncementsByHouse(@PathParam("houseId") Long houseId){
+
+        return announcementService.getAnnouncementsByHouse(houseId);
+
     }
 }
