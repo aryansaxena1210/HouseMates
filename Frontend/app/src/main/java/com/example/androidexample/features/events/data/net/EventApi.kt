@@ -6,9 +6,11 @@ interface EventApi {
     @GET("/events")
     suspend fun getAllEvents(): List<EventDto>
 
+    @GET("/events/posted/{userId}")
+    suspend fun getEventsPostedBy(@Path("userId") userId: Long): List<EventDto>
+
     @POST("/events")
     suspend fun createEvent(@Body body: EventCreateRequest): EventDto
-
 
     @GET("/events/{id}")
     suspend fun getEvent(@Path("id") id: Long): EventDto

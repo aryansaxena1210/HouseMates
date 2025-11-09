@@ -1,12 +1,10 @@
+// features/tasks/data/TaskRepository.kt
 package com.example.androidexample.features.tasks.data
 
 import com.example.androidexample.core.network.NetworkModule
-import com.example.androidexample.features.tasks.data.net.TaskApi
-import com.example.androidexample.features.tasks.data.net.TaskCreateRequest
-import com.example.androidexample.features.tasks.data.net.TaskDto
-import com.example.androidexample.features.tasks.data.net.TaskStatusUpdateRequest
-import com.example.androidexample.features.tasks.data.net.TaskUpdateRequest
+import com.example.androidexample.features.tasks.data.net.*
 import com.example.androidexample.features.tasks.model.Task
+import com.example.androidexample.features.user.UserSession
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
@@ -29,17 +27,25 @@ class TaskRepository(
             type = dto.type
         )
 
-    // ---- CRUD ----
-    suspend fun fetchAll(): List<Task> = api.getAll().map(::dtoToModel)
+    /** Prefer tasks for the logged-in user */
+    suspend fun fetchAll(): List<Task> {
+        val uid = UserSession.userId
+        val raw = if (uid != null) api.getForUser(uid) else api.getAll()
+        return raw.map(::dtoToModel)
+    }
 
     suspend fun getById(id: String): Task = dtoToModel(api.getById(id.toLong()))
 
     suspend fun create(taskName: String, dueDate: LocalDate?, type: String?): Task {
+        val uid = UserSession.userId ?: 0L         // backend treats 0 as "no assignee"
+        val hid = UserSession.houseId ?: error("houseId missing in UserSession")
         val created = api.create(
             TaskCreateRequest(
                 taskName = taskName,
-                dueDate = formatDate(dueDate),
-                type = type
+                dueDate  = formatDate(dueDate),
+                type     = type,
+                userId   = uid,
+                houseId  = hid
             )
         )
         return dtoToModel(created)
@@ -55,10 +61,10 @@ class TaskRepository(
         val updated = api.update(
             id.toLong(),
             TaskUpdateRequest(
-                taskName = taskName,
+                taskName   = taskName,
                 isComplete = isComplete,
-                dueDate = formatDate(dueDate),
-                type = type
+                dueDate    = formatDate(dueDate),
+                type       = type
             )
         )
         return dtoToModel(updated)

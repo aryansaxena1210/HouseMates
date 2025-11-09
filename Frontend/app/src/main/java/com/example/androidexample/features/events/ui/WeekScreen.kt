@@ -2,6 +2,7 @@
 
 package com.example.androidexample.features.events.ui
 
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -40,6 +41,10 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.example.androidexample.core.ui.theme.HMColors
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import com.example.androidexample.features.events.util.*
+import androidx.compose.animation.animateContentSize
 
 @OptIn(ExperimentalFoundationApi::class)
 
@@ -142,22 +147,32 @@ fun WeekScreen(
 
 
     ) {
-        WeekHeader(
-            monthLabel = "${monthName(vm.headerDisplayDate)} ${vm.headerDisplayDate.year}",
+        CollapsibleCalendarHeader(
             selectedDate = vm.selectedDate,
-            weeks = vm.weeks,
-            onMonthYearClick = { /* TODO navigate to Month view */ },
+            headerMonthDate = vm.headerDisplayDate,            // which month label/grid to show
+            isExpanded = vm.headerExpanded,
+            onToggle = { vm.toggleHeader() },
             onSearch = { /* TODO search */ },
             onAdd = { showCreate = true },
-            onDayClick = { vm.onDayPressed(it) },
-            onVisibleWeekChange = { vm.onVisibleWeekChanged(it) },
+            onSelectDay = { day ->
+                vm.onDayPressed(day)
+                // If user picked a day, auto-collapse back to week for fast navigation
+                vm.collapseHeader()
+            },
+            onMonthChanged = { newMonthDate ->
+                // Keep header month in sync with swipe between months
+                vm.onDayPressed(newMonthDate.withDayOfMonth(
+                    vm.selectedDate.dayOfMonth.coerceAtMost(newMonthDate.lengthOfMonth())
+                ))
+            },
+            weeks = vm.weeks,
+            onVisibleWeekChange = vm::onVisibleWeekChanged,
             loadMoreBefore = vm::loadMoreBefore,
-            loadMoreAfter  = vm::loadMoreAfter,
+            loadMoreAfter = vm::loadMoreAfter,
             modifier = Modifier
                 .align(Alignment.TopStart)
                 .zIndex(1f)
                 .onGloballyPositioned { coords ->
-                    // px -> dp without toDp()
                     headerHeightDp = (coords.size.height.toFloat() / density.density).dp
                 }
         )
@@ -186,6 +201,165 @@ fun WeekScreen(
         )
 
 
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun CollapsibleCalendarHeader(
+    selectedDate: LocalDate,
+    headerMonthDate: LocalDate,
+    isExpanded: Boolean,
+    onToggle: () -> Unit,
+    onSearch: () -> Unit,
+    onAdd: () -> Unit,
+    onSelectDay: (LocalDate) -> Unit,
+    onMonthChanged: (LocalDate) -> Unit,
+    weeks: List<WeekListItem>,
+    onVisibleWeekChange: (LocalDate) -> Unit,
+    loadMoreBefore: () -> Unit,
+    loadMoreAfter: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+
+    Column(
+        modifier
+            .fillMaxWidth()
+            .background(HMColors.Dark.Bg100)
+            .animateContentSize()
+            .pointerInput(isExpanded) {
+                detectVerticalDragGestures(
+                    onVerticalDrag = { _, dragAmount ->
+                        if (dragAmount > 12f && !isExpanded) onToggle()
+                        if (dragAmount < -12f && isExpanded) onToggle()
+                    }
+                )
+            }
+    ) {
+        // Top bar: Month label + actions
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = "${monthName(headerMonthDate)} ${headerMonthDate.year}",
+                style = MaterialTheme.typography.headlineSmall.copy(
+                    color = HMColors.Dark.Text950,
+                    fontWeight = FontWeight.Bold
+                ),
+                modifier = Modifier.clickable { onToggle() } // tap title to expand/collapse
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Icon(
+                    imageVector = Icons.Filled.Search,
+                    contentDescription = "Search",
+                    tint = HMColors.Dark.Text900,
+                    modifier = Modifier.clickable { onSearch() }
+                )
+                Icon(
+                    imageVector = Icons.Filled.Add,
+                    contentDescription = "Add",
+                    tint = HMColors.Dark.Text900,
+                    modifier = Modifier.clickable { onAdd() }
+                )
+            }
+        }
+
+        // Weekday labels
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.SpaceAround
+        ) {
+            listOf("S","M","T","W","T","F","S").forEach {
+                Text(it, style = MaterialTheme.typography.labelLarge.copy(color = HMColors.Dark.Text900))
+            }
+        }
+
+        if (!isExpanded) {
+            // Compact: single week row (existing behavior)
+            WeekSelector(
+                weeks = weeks,
+                selectedDate = selectedDate,
+                onDayClick = onSelectDay,
+                onVisibleWeekChange = onVisibleWeekChange,
+                loadMoreBefore = loadMoreBefore,
+                loadMoreAfter = loadMoreAfter
+            )
+        } else {
+            // Expanded: 6×7 month grid with horizontal month paging
+            MonthPagerGrid(
+                selectedDate = selectedDate,
+                headerMonthDate = headerMonthDate,
+                onSelectDay = onSelectDay,
+                onMonthChanged = onMonthChanged
+            )
+        }
+
+        HorizontalDivider(color = HMColors.Dark.Divider)
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun MonthPagerGrid(
+    selectedDate: LocalDate,
+    headerMonthDate: LocalDate,
+    onSelectDay: (LocalDate) -> Unit,
+    onMonthChanged: (LocalDate) -> Unit
+) {
+    // Build a small window of months around the header month to page between
+    val months = remember(headerMonthDate) {
+        (-6..6).map { headerMonthDate.withDayOfMonth(1).plusMonths(it.toLong()) }
+    }
+    val initial = months.indexOfFirst { isSameMonth(it, headerMonthDate) }.coerceAtLeast(0)
+    val pagerState = rememberPagerState(initialPage = initial, pageCount = { months.size })
+
+    // Notify VM when month page changes
+    LaunchedEffect(pagerState.currentPage) {
+        months.getOrNull(pagerState.currentPage)?.let { onMonthChanged(it) }
+    }
+
+    HorizontalPager(
+        state = pagerState,
+        pageSpacing = 0.dp,
+        key = { idx -> months[idx].toString() },
+        modifier = Modifier.fillMaxWidth()
+    ) { page ->
+        val month = months[page]
+        val days = remember(month) { monthGridDays(month) }
+
+        Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+            // 6 rows × 7 columns
+            for (r in 0 until 6) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(50.dp),
+                    horizontalArrangement = Arrangement.SpaceAround,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    for (c in 0 until 7) {
+                        val day = days[r * 7 + c]
+                        val isSel = day == selectedDate
+                        val inMonth = isSameMonth(day, month)
+
+                        DayCell(
+                            modifier = Modifier.weight(1f),
+                            date = day,
+                            isSelected = isSel,
+                            isSameMonth = inMonth,
+                            onClick = { onSelectDay(day) }
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+        }
     }
 }
 
