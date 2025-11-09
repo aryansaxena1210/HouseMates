@@ -62,7 +62,7 @@ public class UserController {
         UserPermission permission;
         if(house.getUsers().isEmpty()) {
             permission = new UserPermission(true, true, true, true);
-            newUser.setRole(Role.OWNER);
+            newUser.setRole(UserRole.PRESIDENT);
         }
         else
             permission = new UserPermission(); //note : roll will be set by default to member
@@ -147,4 +147,5 @@ public class UserController {
 
         return ResponseEntity.ok("User permissions updated successfully!");
     }
+
 }

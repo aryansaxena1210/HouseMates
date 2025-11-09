@@ -1,7 +1,7 @@
 package com.example.backend.model.user;
 
-public enum Role {
-    OWNER,
-    ADMIN,
+public enum UserRole{
+    PRESIDENT,
+    MANAGER,
     MEMBER
 }

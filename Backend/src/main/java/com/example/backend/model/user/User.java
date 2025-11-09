@@ -1,6 +1,5 @@
 package com.example.backend.model.user;
 
-import com.example.backend.model.channel.Channel;
 import com.example.backend.model.channel.ChannelMembership;
 import com.example.backend.model.event.Event;
 import com.example.backend.model.message.Message;
@@ -45,8 +44,7 @@ public class User {
     private List<Event> events = new ArrayList<>();
 
     @ManyToOne(optional = false)
-    @JsonBackReference("user-house")
-    @ToString.Exclude
+    @JsonManagedReference("user-house")
     private House house;
 
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
@@ -67,5 +65,5 @@ public class User {
     @OneToOne
     UserPermission permissions;
 
-    private Role role = Role.MEMBER;
+    private UserRole role = UserRole.MEMBER;
 }
