@@ -97,6 +97,14 @@ public class ChatServer {
         channelMembership.setLastReadMessage(LocalDateTime.now());
 
         User user = userRepository.findById(userId).orElse(null);
+
+        var chat = SpringContext.getBean(ChatService.class);
+
+        var lines = chat.loadLines(channelId);   // already materialized DTOs
+        for (var line : lines) {
+            sendMessageToPArticularUser(userId, line.userName() + " " + line.body());
+        }
+
         sendMessageToPArticularUser(userId, "Welcome " + user.getName());
     }
 
