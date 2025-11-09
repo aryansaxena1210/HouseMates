@@ -3,6 +3,11 @@ package com.example.androidexample.core.ui.theme
 import androidx.compose.ui.graphics.Color
 
 object HMColors {
+    val Purple500 = 0xFF7B1FA2.toInt()
+    val Purple700 = 0xFF6A1B9A.toInt()
+    val Purple200 = 0xFFBB86FC.toInt()
+    val DeepBlack = 0xFF09001A.toInt()
+
     object Dark {
         val Background = Color(0xFF090613)
         val Text50  = Color(0xFF0D0D0D)

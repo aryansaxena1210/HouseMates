@@ -8,18 +8,18 @@ import retrofit2.Response
 import retrofit2.http.*
 
 interface UserApi {
-    @POST("/user/login")
+    @POST("/users/login")
     suspend fun login(@Body body: UserLoginRequest): Response<UserDto>
 
-    @POST("/user/signup")
+    @POST("/users/signup")
     suspend fun signup(@Body body: UserSignupRequest): Response<Boolean>
 
-    @PUT("/user/{id}")
+    @PUT("/users/{id}")
     suspend fun updateUser(
         @Path("id") id: Long,
         @Body body: UserUpdateRequest
     ): Response<UserDto>
 
-    @DELETE("/user/{id}")
+    @DELETE("/users/{id}")
     suspend fun deleteUser(@Path("id") id: Long): Response<Unit>
 }

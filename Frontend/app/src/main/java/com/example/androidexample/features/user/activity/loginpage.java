@@ -3,21 +3,23 @@ package com.example.androidexample.features.user.activity;
 import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
-import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
-import com.example.androidexample.features.events.EventsActivity;
-
 import com.example.androidexample.R;
-import com.example.androidexample.features.user.UserSession;
 import com.example.androidexample.core.network.RetrofitInstance;
+import com.example.androidexample.features.events.EventsActivity;
+import com.example.androidexample.features.house.api.HouseApiJava;
+import com.example.androidexample.features.house.dto.HouseDto;
 import com.example.androidexample.features.user.UserLoginRequest;
+import com.example.androidexample.features.user.UserSession;
 import com.example.androidexample.features.user.model.User;
 import com.example.androidexample.features.user.repository.UserRepository;
+
+import java.util.List;
 
 import retrofit2.Call;
 import retrofit2.Callback;
@@ -38,12 +40,12 @@ public class loginpage extends AppCompatActivity {
         Retrofit retrofit = RetrofitInstance.getInstance();
         UserRepository userRepository = retrofit.create(UserRepository.class);
 
-
         // Views
         editTextEmail = findViewById(R.id.editTextTextEmailAddress);
         editTextPassword = findViewById(R.id.editTextTextPassword);
         buttonLogin = findViewById(R.id.button);
         buttonSignUp = findViewById(R.id.buttonSignUp);
+
         // Login button logic
         buttonLogin.setOnClickListener(v -> {
             String email = editTextEmail.getText().toString().trim();
@@ -67,22 +69,66 @@ public class loginpage extends AppCompatActivity {
 
                     User user = response.body();
 
-                    // Convert id (int or long) to Long
+                    // Save to session
                     Long idAsLong = Long.valueOf(user.getId());
-
-                    // Save to global session
                     UserSession.userId = idAsLong;
                     UserSession.userName = user.getName();
                     UserSession.userEmail = user.getEmail();
 
-                    Toast.makeText(loginpage.this, "Login Successful", Toast.LENGTH_SHORT).show();
+                    // --- Resolve houseId ---
+                    // 1) From login payload (if backend included nested house)
+                    if (user.house != null) {
+                        UserSession.houseId = user.house.id;
+                    }
 
-                    // Navigate to Events screen and pass username
-                    Intent intent = new Intent(loginpage.this, EventsActivity.class);
-                    String displayName = user.getName() != null ? user.getName() : user.getEmail();
-                    intent.putExtra("user_name", displayName);
-                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-                    startActivity(intent);
+                    // 2) From SharedPreferences (saved at signup)
+                    if (UserSession.houseId == null) {
+                        long saved = getSharedPreferences("hm_session", MODE_PRIVATE)
+                                .getLong("house_id", -1L);
+                        if (saved > 0) {
+                            UserSession.houseId = saved;
+                        }
+                    }
+
+                    // 3) Fallback: fetch /house and find where this user belongs
+                    if (UserSession.houseId == null) {
+                        HouseApiJava houseApi = RetrofitInstance.getInstance().create(HouseApiJava.class);
+                        houseApi.getAll().enqueue(new Callback<List<HouseDto>>() {
+                            @Override
+                            public void onResponse(Call<List<HouseDto>> call, Response<List<HouseDto>> resp) {
+                                if (resp.isSuccessful() && resp.body() != null) {
+                                    Long uid = UserSession.userId;
+                                    for (HouseDto h : resp.body()) {
+                                        if (h.getUsers() != null) {
+                                            for (HouseDto.UserRef u : h.getUsers()) {
+                                                if (u.getId() != null && uid != null && u.getId().longValue() == uid.longValue()) {
+                                                    UserSession.houseId = h.getId();
+                                                    // persist for next time
+                                                    getSharedPreferences("hm_session", MODE_PRIVATE)
+                                                            .edit()
+                                                            .putLong("house_id", h.getId())
+                                                            .apply();
+                                                    break;
+                                                }
+                                            }
+                                        }
+                                        if (UserSession.houseId != null) break;
+                                    }
+                                }
+                                // Navigate after attempting the fallback
+                                goToEvents(user);
+                            }
+
+                            @Override
+                            public void onFailure(Call<List<HouseDto>> call, Throwable t) {
+                                // Ignore failure; navigate anyway
+                                goToEvents(user);
+                            }
+                        });
+                    } else {
+                        // We already have houseId -> navigate now
+                        goToEvents(user);
+                    }
                 }
 
                 @Override
@@ -93,50 +139,18 @@ public class loginpage extends AppCompatActivity {
             });
         });
 
-        // Sign Up button logic
-        buttonSignUp.setOnClickListener(v -> {
-            Intent intent = new Intent(loginpage.this, SignUp.class);
-            startActivity(intent);
-        });
-
+        // Sign Up
+        buttonSignUp.setOnClickListener(v ->
+                startActivity(new Intent(loginpage.this, SignUp.class))
+        );
     }
 
-    private void loginUser(String email, String password) {
-        // Show a loading message while waiting for the login API response
-        Toast.makeText(loginpage.this, "Logging in...", Toast.LENGTH_SHORT).show();
-
-        // Create the Retrofit instance and the UserRepository
-        Retrofit retrofit = RetrofitInstance.getInstance();
-        UserRepository userRepository = retrofit.create(UserRepository.class);
-
-        // Create the login request object
-        UserLoginRequest userLoginRequest = new UserLoginRequest(email, password);
-
-        // Make the login request (POST request to the mock server)
-        Call<User> userCall = userRepository.login(userLoginRequest);
-
-        // Handle the API response
-        userCall.enqueue(new Callback<User>() {
-            @Override
-            public void onResponse(Call<User> call, Response<User> response) {
-                if (response.isSuccessful()) {
-                    // If login is successful
-                    User user = response.body();
-                    if (user != null) {
-                        // Show the successful login message
-                        Toast.makeText(getApplicationContext(), "Login Successful: " + user.getEmail(), Toast.LENGTH_SHORT).show();
-                    }
-                } else {
-                    // If login failed
-                    Toast.makeText(getApplicationContext(), "Login Failed: " + response.message(), Toast.LENGTH_SHORT).show();
-                }
-            }
-
-            @Override
-            public void onFailure(Call<User> call, Throwable t) {
-                // If there is an error with the network or server
-                Toast.makeText(getApplicationContext(), "Request Failed: " + t.getMessage(), Toast.LENGTH_SHORT).show();
-            }
-        });
+    private void goToEvents(User user) {
+        Toast.makeText(loginpage.this, "Login Successful", Toast.LENGTH_SHORT).show();
+        Intent intent = new Intent(loginpage.this, EventsActivity.class);
+        String displayName = user.getName() != null ? user.getName() : user.getEmail();
+        intent.putExtra("user_name", displayName);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        startActivity(intent);
     }
 }
