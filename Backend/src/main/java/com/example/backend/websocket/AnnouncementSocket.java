@@ -53,7 +53,7 @@ public class AnnouncementSocket {
     }
 
     @OnMessage
-    public void onMessage(String payload, @PathParam("houseId") String houseId) throws IOException {
+    public void onMessage(String payload, @PathParam("houseId") Long houseId) throws IOException {
         try {
             // Parse the incoming JSON payload
             ObjectMapper mapper = new ObjectMapper();

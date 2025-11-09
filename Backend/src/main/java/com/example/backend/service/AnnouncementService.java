@@ -77,7 +77,7 @@ public class AnnouncementService {
     /**
      * Creates an announcement and broadcasts it to all users in the house
      */
-    public Announcement createAndBroadcastAnnouncement(String message, String houseId, Long userId) throws IOException {
+    public Announcement createAndBroadcastAnnouncement(String message, Long houseId, Long userId) throws IOException {
         // 1. Fetch the user (sender)
         User sender = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
@@ -100,7 +100,7 @@ public class AnnouncementService {
         String broadcastMessage = formatAnnouncementForBroadcast(announcement);
 
         // 5. Broadcast to all users in the house
-        broadcastToHouse(houseId, broadcastMessage);
+        broadcastToHouse(String.valueOf(houseId), broadcastMessage);
 
         return announcement;
     }
