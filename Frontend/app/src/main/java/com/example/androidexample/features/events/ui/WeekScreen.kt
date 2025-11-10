@@ -45,10 +45,377 @@ import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import com.example.androidexample.features.events.util.*
 import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.graphics.Brush
+import java.time.Duration
+import java.time.LocalTime
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.offset
+import androidx.compose.material3.Surface
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.Dp
+import com.example.androidexample.app.NavAction
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Divider
 
 @OptIn(ExperimentalFoundationApi::class)
 
+private const val MINUTES_IN_DAY = 24 * 60
 
+private fun isAllDay(e: Event): Boolean {
+    // Heuristic: if start or end is null, or duration >= 12h → treat as all-day
+    if (e.start == null || e.end == null) return true
+    val dur = Duration.between(e.start, e.end).toMinutes().toInt().coerceAtLeast(0)
+    return dur >= 12 * 60
+}
+
+@Composable
+private fun DayTimelinePage(
+    date: LocalDate,
+    events: List<Event>,
+    onEventClick: (Event) -> Unit
+) {
+    val allDay = remember(events) { events.filter(::isAllDay) }
+    val timed  = remember(events) { events.filterNot(::isAllDay) }
+
+    val scrollState = rememberScrollState()
+    val HOUR_HEIGHT = 64.dp
+    val GUTTER_W = 56.dp
+    val gridHeight = HOUR_HEIGHT * 24
+
+    Column(Modifier.fillMaxSize()) {
+        // Header
+        Text(
+            text = date.format(DateTimeFormatter.ofPattern("EEEE, MMM d, yyyy")),
+            style = MaterialTheme.typography.titleLarge.copy(
+                color = HMColors.Dark.Text950,
+                fontWeight = FontWeight.Bold
+            ),
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 10.dp)
+        )
+
+        // All-day strip (chips)
+        if (allDay.isNotEmpty()) {
+            AllDayChipsRow(
+                events = allDay,
+                onEventClick = onEventClick,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+            )
+            Spacer(Modifier.height(8.dp))
+        }
+
+        // Timeline grid
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(scrollState)
+        ) {
+            val maxW: Dp = this.maxWidth
+            val maxH: Dp = gridHeight
+            val contentW: Dp = maxW - GUTTER_W
+
+            Box(
+                modifier = Modifier
+                    .size(maxW, maxH)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                HMColors.Dark.Background.copy(alpha = 0.98f),
+                                HMColors.Dark.Bg100.copy(alpha = 0.98f)
+                            )
+                        )
+                    )
+            )
+
+            HoursGutterAndGrid(
+                hourHeight = HOUR_HEIGHT,
+                gutterWidth = GUTTER_W,
+                colorLine = HMColors.Dark.Divider,
+                colorText = HMColors.Dark.Text900
+            )
+
+            TimedEventsLayer(
+                events = timed,
+                hourHeight = HOUR_HEIGHT,
+                gutterWidth = GUTTER_W,
+                totalContentWidth = contentW,
+                onEventClick = onEventClick
+            )
+        }
+    }
+}
+
+@Composable
+private fun AllDayChipsRow(
+    events: List<Event>,
+    onEventClick: (Event) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    // Simple wrap row (no dependency on Accompanist); quick Layout to wrap chips
+    Layout(
+        modifier = modifier,
+        content = {
+            events.forEach { e ->
+                Surface(
+                    color = HMColors.Dark.Bg200,
+                    shape = RoundedCornerShape(12.dp),
+                    tonalElevation = 0.dp,
+                    shadowElevation = 0.dp,
+                    border = BorderStroke(1.dp, HMColors.Dark.Divider),
+                    modifier = Modifier
+                        .padding(4.dp)
+                        .clickable { onEventClick(e) }
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            e.title,
+                            color = HMColors.Dark.Text950,
+                            style = MaterialTheme.typography.labelLarge,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        if (!e.location.isNullOrBlank()) {
+                            Text(
+                                "  •  ${e.location}",
+                                color = HMColors.Dark.Text900,
+                                style = MaterialTheme.typography.labelSmall,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    ) { measurables, constraints ->
+        val placeables = measurables.map { it.measure(constraints) }
+        val maxWidth = constraints.maxWidth
+        var x = 0
+        var y = 0
+        var rowHeight = 0
+        val positions = mutableListOf<Pair<Int, Int>>()
+
+        placeables.forEach { p ->
+            if (x + p.width > maxWidth) {
+                x = 0
+                y += rowHeight
+                rowHeight = 0
+            }
+            positions += x to y
+            x += p.width
+            rowHeight = max(rowHeight, p.height)
+        }
+        val totalHeight = y + rowHeight
+        layout(maxWidth, totalHeight) {
+            placeables.forEachIndexed { i, p ->
+                val (px, py) = positions[i]
+                p.place(px, py)
+            }
+        }
+    }
+}
+
+@Composable
+private fun HoursGutterAndGrid(
+    hourHeight: Dp,
+    gutterWidth: Dp,
+    colorLine: Color,
+    colorText: Color
+) {
+    val lineHours = 0..24      // draw 25 lines (top & bottom)
+    val labelHours = 0 until 24 // labels 0..23
+
+    Box(Modifier.fillMaxSize()) {
+        // Lines across the whole width
+        lineHours.forEach { h ->
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .offset(y = hourHeight * h)
+                    .background(colorLine)
+            )
+        }
+        // Labels in gutter
+        labelHours.forEach { h ->
+            val label = when {
+                h == 0      -> "12 AM"
+                h < 12      -> "$h AM"
+                h == 12     -> "12 PM"
+                else        -> "${h - 12} PM"
+            }
+            Text(
+                text = label,
+                color = colorText,
+                style = MaterialTheme.typography.labelSmall,
+                modifier = Modifier
+                    .width(gutterWidth - 8.dp)
+                    .offset(x = 8.dp, y = hourHeight * h + 6.dp)
+            )
+        }
+    }
+}
+
+private data class PlacedEvent(
+    val event: Event,
+    val startMin: Int,
+    val endMin: Int,
+    val column: Int,
+    val columnsInGroup: Int
+)
+
+private fun buildOverlapColumns(events: List<Event>): List<PlacedEvent> {
+    // Convert to minutes interval; clamp to day
+    data class Slot(val e: Event, val s: Int, val t: Int)
+    val slots = events.map { e ->
+        val s = (e.start ?: LocalTime.MIDNIGHT).toSecondOfDay() / 60
+        val t = (e.end ?: LocalTime.of(23, 59)).toSecondOfDay() / 60
+        val start = s.coerceIn(0, MINUTES_IN_DAY - 1)
+        val end = max(start + 15, t.coerceIn(start + 1, MINUTES_IN_DAY)) // at least 15 min tall
+        Slot(e, start, end)
+    }.sortedBy { it.s }
+
+    // Sweep to create conflict groups, then assign greedy columns per group
+    val out = mutableListOf<PlacedEvent>()
+    var group = mutableListOf<Slot>()
+
+    fun emitGroup(g: List<Slot>) {
+        if (g.isEmpty()) return
+        // Greedy color (column) assignment
+        val active = mutableListOf<Pair<Slot, Int>>() // slot to column
+        val columnsUsed = mutableSetOf<Int>()
+
+        g.forEach { slot ->
+            // remove finished
+            val it = active.iterator()
+            while (it.hasNext()) {
+                val (a, col) = it.next()
+                if (a.t <= slot.s) {
+                    it.remove()
+                    columnsUsed.remove(col)
+                }
+            }
+            // pick smallest nonnegative column not in columnsUsed
+            var col = 0
+            while (columnsUsed.contains(col)) col++
+            columnsUsed.add(col)
+            active.add(slot to col)
+
+            val currentMaxColumns = (active.maxOfOrNull { it.second } ?: 0) + 1
+            out += PlacedEvent(slot.e, slot.s, slot.t, col, currentMaxColumns)
+        }
+
+        // Normalize columnsInGroup to true max across the group
+        val groupMax = out.takeLast(g.size).maxOf { it.column + 1 }
+        for (i in out.size - g.size until out.size) {
+            val pe = out[i]
+            out[i] = pe.copy(columnsInGroup = groupMax)
+        }
+    }
+
+    // Partition into overlapping groups (chain of overlaps)
+    for (s in slots) {
+        if (group.isEmpty()) {
+            group.add(s)
+        } else {
+            val lastEnd = group.maxOf { it.t }
+            if (s.s < lastEnd) {
+                group.add(s)
+            } else {
+                emitGroup(group)
+                group = mutableListOf(s)
+            }
+        }
+    }
+    emitGroup(group)
+    return out
+}
+
+@Composable
+private fun TimedEventsLayer(
+    events: List<Event>,
+    hourHeight: Dp,
+    gutterWidth: Dp,
+    totalContentWidth: Dp,
+    onEventClick: (Event) -> Unit
+) {
+    val placed = remember(events) { buildOverlapColumns(events) }
+    val density = LocalDensity.current
+
+    Box(Modifier.fillMaxSize()) {
+        placed.forEach { pe ->
+            val minutesFromTop = pe.startMin
+            val minutesLen = (pe.endMin - pe.startMin).coerceAtLeast(15)
+
+            val y = with(density) { (hourHeight * (minutesFromTop / 60f)).toPx() }
+            val h = with(density) { (hourHeight * (minutesLen / 60f)).toPx() }
+
+            val columns = pe.columnsInGroup.coerceAtLeast(pe.column + 1)
+            val colW = (totalContentWidth / columns)
+            val x = gutterWidth + colW * pe.column
+
+            Box(
+                modifier = Modifier
+                    .offset(x = x, y = with(density) { y.toDp() })
+                    .width(colW - 4.dp)
+                    .height(with(density) { h.toDp() })
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(HMColors.Dark.Bg200)
+                    .border(BorderStroke(1.dp, HMColors.Dark.Divider), RoundedCornerShape(10.dp))
+                    .clickable { onEventClick(pe.event) }
+                    .padding(8.dp)
+            ) {
+                Column(Modifier.fillMaxSize()) {
+                    Text(
+                        pe.event.title,
+                        color = HMColors.Dark.Text950,
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    val timeStr = buildString {
+                        val s = pe.event.start
+                        val t = pe.event.end
+                        append(if (s != null) "%02d:%02d".format(s.hour, s.minute) else "—")
+                        append(" – ")
+                        append(if (t != null) "%02d:%02d".format(t.hour, t.minute) else "—")
+                    }
+                    Text(
+                        timeStr + (pe.event.location?.let { " • $it" } ?: ""),
+                        color = HMColors.Dark.Text900,
+                        style = MaterialTheme.typography.labelSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (!pe.event.description.isNullOrBlank()) {
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            pe.event.description!!,
+                            color = HMColors.Dark.Text900,
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
 @Composable
 private fun CreateEventDialog(
     visible: Boolean,
@@ -108,7 +475,8 @@ private fun CreateEventDialog(
 @Composable
 fun WeekScreen(
     vm: WeekViewModel = viewModel(),
-    onEventClick: (Event) -> Unit = {}
+    onEventClick: (Event) -> Unit = {},
+    navActions: kotlinx.coroutines.flow.Flow<NavAction>? = null
 ) {
     var headerHeightDp by remember { mutableStateOf(0.dp) }
     val density = LocalDensity.current
@@ -116,6 +484,8 @@ fun WeekScreen(
     val initialIndex = remember(vm.dailyData) { max(vm.dailyData.indexOf(vm.selectedDate), 0) }
     val pagerState = rememberPagerState(initialPage = initialIndex, pageCount = { pageCount })
     var showCreate by remember { mutableStateOf(false) }
+    var showSearch by remember { mutableStateOf(false) }
+
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
@@ -139,6 +509,16 @@ fun WeekScreen(
             pagerState.animateScrollToPage(idx)
         }
     }
+    LaunchedEffect(navActions) {
+        navActions?.let { flow ->
+            flow.collect { act ->
+                when (act) {
+                    is NavAction.OpenEventCreate -> showCreate = true
+                    is NavAction.OpenEventSearch -> showSearch = true
+                }
+            }
+        }
+    }
 
     Box(
         Modifier
@@ -149,21 +529,19 @@ fun WeekScreen(
     ) {
         CollapsibleCalendarHeader(
             selectedDate = vm.selectedDate,
-            headerMonthDate = vm.headerDisplayDate,            // which month label/grid to show
+            headerMonthDate = vm.headerDisplayDate,
             isExpanded = vm.headerExpanded,
             onToggle = { vm.toggleHeader() },
-            onSearch = { /* TODO search */ },
-            onAdd = { showCreate = true },
             onSelectDay = { day ->
                 vm.onDayPressed(day)
-                // If user picked a day, auto-collapse back to week for fast navigation
                 vm.collapseHeader()
             },
             onMonthChanged = { newMonthDate ->
-                // Keep header month in sync with swipe between months
-                vm.onDayPressed(newMonthDate.withDayOfMonth(
-                    vm.selectedDate.dayOfMonth.coerceAtMost(newMonthDate.lengthOfMonth())
-                ))
+                vm.onDayPressed(
+                    newMonthDate.withDayOfMonth(
+                        vm.selectedDate.dayOfMonth.coerceAtMost(newMonthDate.lengthOfMonth())
+                    )
+                )
             },
             weeks = vm.weeks,
             onVisibleWeekChange = vm::onVisibleWeekChanged,
@@ -187,7 +565,7 @@ fun WeekScreen(
         ) { page ->
             val date = vm.dailyData[page]
             val events = vm.getEventsForDay(date)
-            DailySummaryPage(date, events, onEventClick)
+            DayTimelinePage(date, events, onEventClick)
         }
 
 
@@ -200,6 +578,13 @@ fun WeekScreen(
             }
         )
 
+        // Search sheet
+        EventSearchSheet(
+            visible = showSearch,
+            onDismiss = { showSearch = false },
+            vm = vm,
+            onEventClick = onEventClick
+        )
 
     }
 }
@@ -211,8 +596,6 @@ private fun CollapsibleCalendarHeader(
     headerMonthDate: LocalDate,
     isExpanded: Boolean,
     onToggle: () -> Unit,
-    onSearch: () -> Unit,
-    onAdd: () -> Unit,
     onSelectDay: (LocalDate) -> Unit,
     onMonthChanged: (LocalDate) -> Unit,
     weeks: List<WeekListItem>,
@@ -221,6 +604,7 @@ private fun CollapsibleCalendarHeader(
     loadMoreAfter: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+
 
     Column(
         modifier
@@ -236,13 +620,13 @@ private fun CollapsibleCalendarHeader(
                 )
             }
     ) {
-        // Top bar: Month label + actions
+        // Top bar: Month label only (tap to expand/collapse)
         Row(
             Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+            horizontalArrangement = Arrangement.Start
         ) {
             Text(
                 text = "${monthName(headerMonthDate)} ${headerMonthDate.year}",
@@ -250,24 +634,9 @@ private fun CollapsibleCalendarHeader(
                     color = HMColors.Dark.Text950,
                     fontWeight = FontWeight.Bold
                 ),
-                modifier = Modifier.clickable { onToggle() } // tap title to expand/collapse
+                modifier = Modifier.clickable { onToggle() }
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Icon(
-                    imageVector = Icons.Filled.Search,
-                    contentDescription = "Search",
-                    tint = HMColors.Dark.Text900,
-                    modifier = Modifier.clickable { onSearch() }
-                )
-                Icon(
-                    imageVector = Icons.Filled.Add,
-                    contentDescription = "Add",
-                    tint = HMColors.Dark.Text900,
-                    modifier = Modifier.clickable { onAdd() }
-                )
-            }
         }
-
         // Weekday labels
         Row(
             Modifier
@@ -281,7 +650,6 @@ private fun CollapsibleCalendarHeader(
         }
 
         if (!isExpanded) {
-            // Compact: single week row (existing behavior)
             WeekSelector(
                 weeks = weeks,
                 selectedDate = selectedDate,
@@ -291,7 +659,6 @@ private fun CollapsibleCalendarHeader(
                 loadMoreAfter = loadMoreAfter
             )
         } else {
-            // Expanded: 6×7 month grid with horizontal month paging
             MonthPagerGrid(
                 selectedDate = selectedDate,
                 headerMonthDate = headerMonthDate,
@@ -581,3 +948,89 @@ private fun EventCard(
         }
     }
 }
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun EventSearchSheet(
+    visible: Boolean,
+    onDismiss: () -> Unit,
+    vm: WeekViewModel,
+    onEventClick: (Event) -> Unit
+) {
+    if (!visible) return
+    var query by remember { mutableStateOf("") }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = HMColors.Dark.Bg100
+    ) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(
+                "Search events",
+                style = MaterialTheme.typography.titleMedium.copy(
+                    color = HMColors.Dark.Text950,
+                    fontWeight = FontWeight.SemiBold
+                )
+            )
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                label = { Text("Type to search") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            val results = remember(query, vm.allEvents) {
+                val q = query.trim().lowercase()
+                if (q.isBlank()) emptyList() else vm.allEvents.filter { e ->
+                    e.title.lowercase().contains(q)
+                            || (e.location?.lowercase()?.contains(q) == true)
+                            || (e.description?.lowercase()?.contains(q) == true)
+                }.sortedWith(
+                    compareBy<Event> { it.date }.thenBy { it.start ?: LocalTime.MIDNIGHT }
+                )
+            }
+
+            if (results.isEmpty() && query.isNotBlank()) {
+                Text("No matches.", color = HMColors.Dark.Text900)
+            } else {
+                results.take(50).forEach { e ->
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(MaterialTheme.shapes.medium)
+                            .clickable {
+                                onDismiss()
+                                onEventClick(e)
+                            }
+                            .padding(vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                e.title,
+                                style = MaterialTheme.typography.bodyLarge.copy(
+                                    color = HMColors.Dark.Text950,
+                                    fontWeight = FontWeight.SemiBold
+                                ),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            val time = if (e.start != null && e.end != null) "${e.start}–${e.end}" else "Time TBA"
+                            Text(
+                                "${e.date} • $time • ${e.location ?: "—"}",
+                                style = MaterialTheme.typography.bodySmall.copy(color = HMColors.Dark.Text900),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                    Divider(color = HMColors.Dark.Divider)
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+        }
+    }
+}
+
+

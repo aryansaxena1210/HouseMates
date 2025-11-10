@@ -39,6 +39,7 @@ import com.example.androidexample.features.user.ui.settings.SettingsScreen
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.unit.Dp
 
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -48,12 +49,20 @@ import com.example.androidexample.features.chat.model.ChatViewModelFactory
 import com.example.androidexample.features.user.UserSession
 
 
+
+sealed interface NavAction {
+    data object OpenEventCreate : NavAction
+    data object OpenEventSearch : NavAction
+}
+
 @Composable
 fun MainApp(userName: String = "there") {
     val navController = rememberNavController()
     val backStack by navController.currentBackStackEntryAsState()
     val currentRoute = backStack?.destination?.route ?: Route.Events.path
     val context = LocalContext.current
+    val navActions = remember { kotlinx.coroutines.flow.MutableSharedFlow<NavAction>(extraBufferCapacity = 1) }
+
 
     Box(Modifier.fillMaxSize().background(HMColors.Dark.Background)) {
 
@@ -62,15 +71,15 @@ fun MainApp(userName: String = "there") {
             startDestination = Route.Events.path,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(bottom = 96.dp)
         ) {
             composable(Route.Events.path) {
-                WeekScreen(onEventClick = { e ->
-                    Log.d("WeekScreen", "Clicked event ${e.id}")
-                    navController.navigate(Route.EventDetail.build(e.id))
-                })
+                WeekScreen(
+                    onEventClick = { e ->
+                        navController.navigate(Route.EventDetail.build(e.id))
+                    },
+                    navActions = navActions
+                )
             }
-
             composable(Route.Messages.path) {
                 val userId: Long = UserSession.userId ?: 1L
                 var openCreate by remember { mutableStateOf(false) }
@@ -163,12 +172,22 @@ fun MainApp(userName: String = "there") {
                 }
             },
             onAddClick = {
-                // TODO: branch on currentRoute to open create flows
-                // when (currentRoute) { Route.Tasks.path -> /* open add-task */ }
+                when (currentRoute) {
+                    Route.Events.path -> navActions.tryEmit(NavAction.OpenEventCreate)
+                    // Route.Messages.path -> TODO
+                    // Route.Tasks.path    -> TODO
+                }
+            },
+            onSearchClick = {
+                when (currentRoute) {
+                    Route.Events.path -> navActions.tryEmit(NavAction.OpenEventSearch)
+                    // Route.Messages.path -> TODO
+                }
             },
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .padding(bottom = 24.dp)
+                .zIndex(2f)
         )
     }
 }
@@ -178,6 +197,7 @@ private fun DynamicNavBar(
     selected: String,
     onSelect: (String) -> Unit,
     onAddClick: () -> Unit,
+    onSearchClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val isProfile  = selected == Route.Profile.path
@@ -186,10 +206,10 @@ private fun DynamicNavBar(
     val hasAdd     = isTasks || selected == Route.Events.path || selected == Route.Messages.path
 
     // Visual metrics (tuned to your guidance)
-    val GAP_H = 8.dp
-    val TOP_ROW_H = 40.dp          // search row (smaller)
-    val BOTTOM_ROW_H = 56.dp       // nav row (taller, room for icon + label)
-    val COLLAPSED_ROW_H = TOP_ROW_H // single-row search height
+    val GAP_H            = 8.dp
+    val TOP_ROW_H        = 42.dp   // header search row when expanded
+    val BOTTOM_ROW_H     = 58.dp   // full nav row
+    val COLLAPSED_ROW_H  = 46.dp
 
     // Collapsible nav cluster
     var navExpanded by remember { mutableStateOf(isProfile || isTasks) }
@@ -197,9 +217,11 @@ private fun DynamicNavBar(
 
     // Layout shares: 1/4 • 2/4 • 1/4 when collapsed; 3/4 • 1/4 when expanded
     val useThreeSlot = hasSearch && !navExpanded
-    val navWeightTarget    = when { isProfile -> 1f; useThreeSlot -> 1f; else -> 3f }
-    val searchWeightTarget = if (useThreeSlot) 2f else 0f
-    val addWeightTarget    = if (hasAdd) 1f else 0f
+
+    val navWeightTarget    = when { isProfile -> 1f; useThreeSlot -> 0.9f; else -> 3f }
+    val searchWeightTarget = if (useThreeSlot) 4.2f else 0f   // was 3.5f
+    val addWeightTarget    = if (hasAdd)        0.9f else 0f  // was 1f
+
 
     val navW    by animateFloatAsState(navWeightTarget, label = "navW")
     val searchW by animateFloatAsState(searchWeightTarget, label = "searchW")
@@ -213,20 +235,35 @@ private fun DynamicNavBar(
         useThreeSlot -> COLLAPSED_ROW_H
         else -> BOTTOM_ROW_H
     }
-    val topRowHeight = TOP_ROW_H
-    val bottomRowHeight = BOTTOM_ROW_H
+    val barHeight = if (isTwoRowExpanded) (TOP_ROW_H + GAP_H + BOTTOM_ROW_H + 16.dp)
+    else (rowHeight + 16.dp)
     val circleSize = if (useThreeSlot) COLLAPSED_ROW_H else BOTTOM_ROW_H // nav icon (collapsed) & +
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(if (isTwoRowExpanded) (topRowHeight + GAP_H + bottomRowHeight + 16.dp) else (rowHeight + 16.dp)),
+            .height(barHeight),
         contentAlignment = Alignment.BottomCenter
     ) {
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .height(barHeight)
+                .zIndex(0f) // sits under the nav chrome below
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            Color.Transparent,
+                            Color.Black.copy(alpha = 0.55f)
+                        )
+                    )
+                )
+        )
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 8.dp),
+                .padding(horizontal = 10.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(GAP_H),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -235,89 +272,76 @@ private fun DynamicNavBar(
                 Row(
                     modifier = Modifier
                         .widthIn(max = 640.dp)
-                        .fillMaxWidth(0.94f),
+                        .fillMaxWidth(0.90f),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     GlassPill(
-                        height = topRowHeight,
+                        height = TOP_ROW_H,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        SearchStub(placeholder = "Search…")
+                        SearchStub(
+                            placeholder = "Search…",
+                            onClick = onSearchClick
+                        )
                     }
                 }
             }
 
-            // BOTTOM (or single) ROW — only separate bubbles, no tray
+            // BOTTOM (or single) ROW
             Row(
                 modifier = Modifier
                     .widthIn(max = 640.dp)
-                    .fillMaxWidth(0.94f),
+                    .fillMaxWidth(0.90f),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                if (isProfile) {
-                    // Centered nav pill only
+                // NAV (left)
+                if (navW > 0f) {
                     Row(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .height(bottomRowHeight),
-                        horizontalArrangement = Arrangement.Center,
+                            .weight(navW)
+                            .height(rowHeight),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         NavPill(
-                            height = bottomRowHeight,
+                            height = if (useThreeSlot) circleSize else BOTTOM_ROW_H,
                             selected = selected,
-                            expanded = true,
+                            expanded = !useThreeSlot,
                             onSelect = onSelect,
-                            onToggleExpand = {}
+                            onToggleExpand = { if (hasSearch) navExpanded = !navExpanded }
                         )
                     }
-                } else {
-                    // NAV on the left
-                    if (navW > 0f) {
-                        Row(
-                            modifier = Modifier
-                                .weight(navW)
-                                .height(rowHeight),
-                            verticalAlignment = Alignment.CenterVertically
+                }
+
+                // SEARCH (middle) — longer island
+                if (searchW > 0f) {
+                    Row(
+                        modifier = Modifier
+                            .weight(searchW)
+                            .height(COLLAPSED_ROW_H),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        GlassPill(
+                            height = COLLAPSED_ROW_H,
+                            modifier = Modifier.fillMaxWidth(), // make it fully take its weight
                         ) {
-                            NavPill(
-                                height = if (useThreeSlot) circleSize else bottomRowHeight,
-                                selected = selected,
-                                expanded = !useThreeSlot, // collapsed when three-slot
-                                onSelect = onSelect,
-                                onToggleExpand = { if (hasSearch) navExpanded = !navExpanded }
+                            SearchStub(
+                                placeholder = "Search…",
+                                onClick = onSearchClick
                             )
                         }
                     }
+                }
 
-                    // SEARCH in the middle (collapsed mode)
-                    if (searchW > 0f) {
-                        Row(
-                            modifier = Modifier
-                                .weight(searchW)
-                                .height(COLLAPSED_ROW_H),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            GlassPill(
-                                height = COLLAPSED_ROW_H,
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                SearchStub(placeholder = "Search…")
-                            }
-                        }
-                    }
-
-                    // ADD on the right
-                    if (addW > 0f) {
-                        Row(
-                            modifier = Modifier
-                                .weight(addW)
-                                .height(rowHeight),
-                            horizontalArrangement = Arrangement.End,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            AddCircle(onClick = onAddClick, size = circleSize)
-                        }
+                // ADD (right)
+                if (addW > 0f) {
+                    Row(
+                        modifier = Modifier
+                            .weight(addW)
+                            .height(rowHeight),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        AddCircle(onClick = onAddClick, size = circleSize)
                     }
                 }
             }
@@ -430,16 +454,20 @@ private fun NavPill(
 }
 
 /* ---------- SEARCH ---------- */
-
 @Composable
-private fun SearchStub(placeholder: String) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+private fun SearchStub(placeholder: String, onClick: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() }      // 🔽 clickable
+            .padding(vertical = 4.dp)
+    ) {
         Icon(Icons.Filled.Search, contentDescription = "Search", tint = HMColors.Dark.Text900)
         Spacer(Modifier.width(6.dp))
         Text(placeholder, color = HMColors.Dark.Text900, style = MaterialTheme.typography.bodySmall)
     }
 }
-
 /* ---------- ADD ---------- */
 
 @Composable
