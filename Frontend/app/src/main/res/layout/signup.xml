@@ -39,7 +39,8 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             app:boxBackgroundMode="outline"
-            app:boxStrokeColor="@color/purple_500"
+            app:boxStrokeColor="@color/ti_stroke"
+            app:hintTextColor="@color/ti_stroke"
             app:layout_constraintTop_toBottomOf="@id/title"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
@@ -60,7 +61,8 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             app:boxBackgroundMode="outline"
-            app:boxStrokeColor="@color/purple_500"
+            app:boxStrokeColor="@color/ti_stroke"
+            app:hintTextColor="@color/ti_stroke"
             app:layout_constraintTop_toBottomOf="@id/nameLayout"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
@@ -81,7 +83,8 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             app:boxBackgroundMode="outline"
-            app:boxStrokeColor="@color/purple_500"
+            app:boxStrokeColor="@color/ti_stroke"
+            app:hintTextColor="@color/ti_stroke"
             app:passwordToggleEnabled="true"
             app:layout_constraintTop_toBottomOf="@id/emailLayout"
             app:layout_constraintStart_toStartOf="parent"
@@ -107,10 +110,12 @@
             app:layout_constraintStart_toStartOf="parent"
             android:layout_marginTop="24dp"/>
 
+
         <Spinner
             android:id="@+id/spinnerHouse"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:popupBackground="@color/white"
             app:layout_constraintTop_toBottomOf="@id/houseLabel"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
