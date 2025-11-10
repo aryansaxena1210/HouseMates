@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-
+    <color name="white_90">#E6FFFFFF</color>
+    <color name="text_primary_dark">#1A1A1A</color>
+    <color name="text_hint_grey">#80666666</color>
+    <color name="purple_light">#A78BFA</color>
+    <color name="purple_light_2">#C4B5FD</color>
     <color name="purple_200">#BB86FC</color>
     <color name="purple_500">#6200EE</color>
     <color name="purple_700">#3700B3</color>
@@ -9,7 +13,6 @@
     <color name="black">#000000</color>
     <color name="white">#FFFFFF</color>
 
-    <!-- Add color for theme of the app -->
     <color name="green_500">#2E7D32</color>
     <color name="green_light">#66BB6A</color>
 </resources>
