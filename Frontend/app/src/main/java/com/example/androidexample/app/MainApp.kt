@@ -41,13 +41,13 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.unit.Dp
-
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.androidexample.features.chat.ui.ChatConversationScreen
 import com.example.androidexample.features.chat.viewmodel.ChatViewModel
 import com.example.androidexample.features.chat.model.ChatViewModelFactory
+import com.example.androidexample.features.members.ui.MembersScreen
 import com.example.androidexample.features.user.UserSession
-
+import com.example.androidexample.features.members.ui.MemberUi
 
 
 sealed interface NavAction {
@@ -63,6 +63,8 @@ fun MainApp(userName: String = "there") {
     val context = LocalContext.current
     val navActions = remember { kotlinx.coroutines.flow.MutableSharedFlow<NavAction>(extraBufferCapacity = 1) }
 
+    val role = UserSession.role.value
+    val showMembersTab = role == "ADMIN" || role == "OWNER"
 
     Box(Modifier.fillMaxSize().background(HMColors.Dark.Background)) {
 
@@ -145,8 +147,27 @@ fun MainApp(userName: String = "there") {
                     }
                 )
             }
-            composable(Route.Tasks.path) {
-                TaskScreen()
+            if (showMembersTab) {
+                composable(Route.Members.path) {
+                    // TODO replace with real VM data
+                    val demo: List<MemberUi> = remember {
+                        listOf(
+                            MemberUi(1, "Alex Johnson", listOf("Owner")),
+                            MemberUi(2, "Sam Lee", listOf("Admin")),
+                            MemberUi(3, "Taylor Kim", listOf("Member"))
+                        )
+                    }
+                    MembersScreen(
+                        members = demo,
+                        onEditTask = { /* open member's tasks */ },
+                        onEditRole = { /* open role picker */ },
+                        onEditPermissions = { /* open permissions sheet */ }
+                    )
+                }
+            } else {
+                composable(Route.Tasks.path) {
+                    TaskScreen()
+                }
             }
 
             composable(
@@ -163,6 +184,7 @@ fun MainApp(userName: String = "there") {
 
         DynamicNavBar(
             selected = currentRoute,
+            showMembersTab = showMembersTab,
             onSelect = { route ->
                 if (route != currentRoute) {
                     navController.navigate(route) {
@@ -174,14 +196,16 @@ fun MainApp(userName: String = "there") {
             onAddClick = {
                 when (currentRoute) {
                     Route.Events.path -> navActions.tryEmit(NavAction.OpenEventCreate)
-                    // Route.Messages.path -> TODO
-                    // Route.Tasks.path    -> TODO
+                    Route.Messages.path -> { /* maybe open new chat */ }
+                    Route.Members.path  -> { /* maybe open invite flow */ }
+                    Route.Tasks.path    -> { /* add task */ }
                 }
             },
             onSearchClick = {
                 when (currentRoute) {
                     Route.Events.path -> navActions.tryEmit(NavAction.OpenEventSearch)
-                    // Route.Messages.path -> TODO
+                    Route.Messages.path -> { /* search chats */ }
+                    Route.Members.path  -> { /* search members */ }
                 }
             },
             modifier = Modifier
@@ -195,12 +219,19 @@ fun MainApp(userName: String = "there") {
 private fun DynamicNavBar(
     selected: String,
     onSelect: (String) -> Unit,
+    showMembersTab: Boolean,
     onAddClick: () -> Unit,
     onSearchClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val isProfile  = selected == Route.Profile.path
+    val middleRoute = if (showMembersTab) Route.Members.path else Route.Tasks.path
+    val middleLabel = if (showMembersTab) "Members" else "Tasks"
+    val middleIcon  = if (showMembersTab) Icons.Filled.Person else Icons.Filled.Task
+
+    val isProfile   = selected == Route.Profile.path
+    val isMiddle    = selected == middleRoute
     val isTasks    = selected == Route.Tasks.path
+
     val hasSearch  = selected == Route.Events.path || selected == Route.Messages.path
     val hasAdd     = isTasks || selected == Route.Events.path || selected == Route.Messages.path
 
@@ -309,7 +340,10 @@ private fun DynamicNavBar(
                                 selected = selected,
                                 expanded = !useThreeSlot,
                                 onSelect = onSelect,
-                                onToggleExpand = { if (hasSearch) navExpanded = !navExpanded }
+                                onToggleExpand = { if (hasSearch) navExpanded = !navExpanded },
+                                middleRoute = middleRoute,
+                                middleLabel = middleLabel,
+                                middleIcon = middleIcon
                             )
                         }
                     }
@@ -398,13 +432,16 @@ private fun NavPill(
     selected: String,
     expanded: Boolean,
     onSelect: (String) -> Unit,
-    onToggleExpand: () -> Unit
+    onToggleExpand: () -> Unit,
+    middleRoute: String,
+    middleLabel: String,
+    middleIcon: ImageVector
 ) {
     if (!expanded) {
         // Collapsed: round icon only (no label) — same size as +
         val (label, icon) = when (selected) {
             Route.Events.path   -> "Events"   to Icons.Filled.Event
-            Route.Tasks.path    -> "Tasks"    to Icons.Filled.Task
+            middleRoute         -> middleLabel to middleIcon
             Route.Messages.path -> "Messages" to Icons.Filled.Message
             else                -> "Profile"  to Icons.Filled.Person
         }
@@ -418,7 +455,7 @@ private fun NavPill(
     GlassPill(height = height) {
         val items = listOf(
             Triple(Route.Events.path,   "Events",   Icons.Filled.Event),
-            Triple(Route.Tasks.path,    "Tasks",    Icons.Filled.Task),
+            Triple(middleRoute,         middleLabel, middleIcon),
             Triple(Route.Messages.path, "Messages", Icons.Filled.Message),
             Triple(Route.Profile.path,  "Profile",  Icons.Filled.Person),
         )
