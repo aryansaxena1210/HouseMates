@@ -1,0 +1,214 @@
+package com.example.androidexample.features.tasks.ui.components
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.example.androidexample.core.ui.theme.HMColors
+import com.example.androidexample.features.tasks.model.Task
+import java.time.format.DateTimeFormatter
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.graphics.Color
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TaskCard(
+    task: Task,
+    onToggleComplete: () -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val dismissState = rememberSwipeToDismissBoxState(
+        confirmValueChange = { value ->
+            // Swipe right-to-left deletes
+            if (value == SwipeToDismissBoxValue.EndToStart) {
+                onDelete()
+                true
+            } else {
+                false
+            }
+        }
+    )
+
+    SwipeToDismissBox(
+        state = dismissState,
+        enableDismissFromStartToEnd = false,
+        backgroundContent = {
+            // Red delete background
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(MaterialTheme.colorScheme.errorContainer)
+                    .padding(horizontal = 20.dp),
+                contentAlignment = Alignment.CenterEnd
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Delete,
+                    contentDescription = "Delete",
+                    tint = MaterialTheme.colorScheme.onErrorContainer
+                )
+            }
+        },
+        content = {
+            Card(
+                modifier = modifier,
+                colors = CardDefaults.cardColors(containerColor = HMColors.Dark.Bg200),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    // Left check circle
+                    CheckCircle(
+                        checked = task.isComplete,
+                        onClick = onToggleComplete
+                    )
+
+                    Spacer(Modifier.width(12.dp))
+
+                    // Middle content
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = task.taskName,
+                                color = HMColors.Dark.Text950,
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                textDecoration = if (task.isComplete) TextDecoration.LineThrough else null,
+                                modifier = Modifier.weight(1f)
+                            )
+
+                            // Time/due badge on the first row (right of title)
+                            val due = task.dueDate?.format(DateTimeFormatter.ISO_LOCAL_DATE)
+                            if (due != null) {
+                                TimeBadge(text = due)
+                            }
+                        }
+
+                        // Description (smaller, lighter, truncated)
+                        val desc = task.description ?: task.type
+                        if (!desc.isNullOrBlank()) {
+                            Text(
+                                text = desc,
+                                color = HMColors.Dark.Text900,
+                                style = MaterialTheme.typography.bodySmall,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.width(8.dp))
+
+                    // Overflow menu (3 dots)
+                    TaskOverflowMenu(
+                        onEdit = onEdit,
+                        onDelete = onDelete
+                    )
+                }
+            }
+        }
+    )
+}
+
+@Composable
+private fun CheckCircle(
+    checked: Boolean,
+    onClick: () -> Unit
+) {
+    val size = 24.dp
+    val borderColor = if (checked) HMColors.Dark.Primary500 else HMColors.Dark.Text900
+    val fillColor = if (checked) HMColors.Dark.Primary500 else Color.Transparent
+
+    Box(
+        modifier = Modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(fillColor)
+            .border(2.dp, SolidColor(borderColor), CircleShape)
+            .clickable { onClick() },
+        contentAlignment = Alignment.Center
+    ) {
+        AnimatedVisibility(visible = checked, enter = fadeIn(), exit = fadeOut()) {
+            Icon(
+                imageVector = Icons.Default.Check,
+                contentDescription = "Done",
+                tint = HMColors.Dark.Text50,
+                modifier = Modifier.size(16.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun TimeBadge(text: String) {
+    Box(
+        modifier = Modifier
+            .padding(start = 8.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(HMColors.Dark.Primary500)
+            .padding(horizontal = 8.dp, vertical = 2.dp)
+    ) {
+        Text(
+            text = text, // e.g., "2025-11-09" (or later "3:30 PM")
+            color = HMColors.Dark.Text50,
+            style = MaterialTheme.typography.labelSmall
+        )
+    }
+}
+
+@Composable
+private fun TaskOverflowMenu(
+    onEdit: () -> Unit,
+    onDelete: () -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { expanded = true }) {
+            Icon(Icons.Default.MoreVert, contentDescription = "More", tint = HMColors.Dark.Text900)
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenuItem(
+                text = { Text("Edit") },
+                leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) },
+                onClick = { expanded = false; onEdit() }
+            )
+            DropdownMenuItem(
+                text = { Text("Delete") },
+                leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null) },
+                onClick = { expanded = false; onDelete() }
+            )
+            // Add more options here if needed (e.g., "Assign", "Duplicate")
+        }
+    }
+}
