@@ -95,36 +95,45 @@ fun TaskCard(
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
+                        if (task.isComplete) {
+                            // COMPLETED: only title (struck-through); hide time badge & description
                             Text(
                                 text = task.taskName,
-                                color = HMColors.Dark.Text950,
+                                color = HMColors.Dark.Text900, // a bit dimmer when done
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
-                                textDecoration = if (task.isComplete) TextDecoration.LineThrough else null,
-                                modifier = Modifier.weight(1f)
+                                textDecoration = TextDecoration.LineThrough
                             )
+                        } else {
+                            // OPEN: title + time badge row
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = task.taskName,
+                                    color = HMColors.Dark.Text950,
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
+                                )
 
-                            // Time/due badge on the first row (right of title)
-                            val due = task.dueDate?.format(DateTimeFormatter.ISO_LOCAL_DATE)
-                            if (due != null) {
-                                TimeBadge(text = due)
+                                val due = task.dueDate?.format(DateTimeFormatter.ISO_LOCAL_DATE)
+                                if (due != null) {
+                                    TimeBadge(text = due)
+                                }
                             }
-                        }
 
-                        // Description (smaller, lighter, truncated)
-                        val desc = task.description ?: task.type
-                        if (!desc.isNullOrBlank()) {
-                            Text(
-                                text = desc,
-                                color = HMColors.Dark.Text900,
-                                style = MaterialTheme.typography.bodySmall,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
+                            // Description (smaller, lighter, truncated)
+                            val desc = task.description ?: task.type
+                            if (!desc.isNullOrBlank()) {
+                                Text(
+                                    text = desc,
+                                    color = HMColors.Dark.Text900,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         }
                     }
 
