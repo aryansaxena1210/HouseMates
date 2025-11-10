@@ -186,7 +186,6 @@ fun MainApp(userName: String = "there") {
             },
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 24.dp)
                 .zIndex(2f)
         )
     }
@@ -239,109 +238,103 @@ private fun DynamicNavBar(
     else (rowHeight + 16.dp)
     val circleSize = if (useThreeSlot) COLLAPSED_ROW_H else BOTTOM_ROW_H // nav icon (collapsed) & +
 
+    val navBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val extraLift = 12.dp
+
+
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(barHeight),
+            .height(barHeight + navBarInset + extraLift),
         contentAlignment = Alignment.BottomCenter
     ) {
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .height(barHeight)
-                .zIndex(0f) // sits under the nav chrome below
+                .height(barHeight + navBarInset + extraLift)
+                .zIndex(0f)
                 .background(
                     Brush.verticalGradient(
                         colors = listOf(
                             Color.Transparent,
-                            Color.Black.copy(alpha = 0.55f)
+                            Color.Black.copy(alpha = 0.75f)
                         )
                     )
                 )
         )
-        Column(
+
+        Box(
             modifier = Modifier
+                .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(GAP_H),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .padding(bottom = navBarInset + extraLift)
+                .height(barHeight)
         ) {
-            // TOP ROW: only when expanded search is present
-            if (isTwoRowExpanded) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(GAP_H),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                if (isTwoRowExpanded) {
+                    Row(
+                        modifier = Modifier
+                            .widthIn(max = 640.dp)
+                            .fillMaxWidth(0.90f),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        GlassPill(height = TOP_ROW_H, modifier = Modifier.fillMaxWidth()) {
+                            SearchStub(placeholder = "Search…", onClick = onSearchClick)
+                        }
+                    }
+                }
+
                 Row(
                     modifier = Modifier
                         .widthIn(max = 640.dp)
                         .fillMaxWidth(0.90f),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    GlassPill(
-                        height = TOP_ROW_H,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        SearchStub(
-                            placeholder = "Search…",
-                            onClick = onSearchClick
-                        )
-                    }
-                }
-            }
-
-            // BOTTOM (or single) ROW
-            Row(
-                modifier = Modifier
-                    .widthIn(max = 640.dp)
-                    .fillMaxWidth(0.90f),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                // NAV (left)
-                if (navW > 0f) {
-                    Row(
-                        modifier = Modifier
-                            .weight(navW)
-                            .height(rowHeight),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        NavPill(
-                            height = if (useThreeSlot) circleSize else BOTTOM_ROW_H,
-                            selected = selected,
-                            expanded = !useThreeSlot,
-                            onSelect = onSelect,
-                            onToggleExpand = { if (hasSearch) navExpanded = !navExpanded }
-                        )
-                    }
-                }
-
-                // SEARCH (middle) — longer island
-                if (searchW > 0f) {
-                    Row(
-                        modifier = Modifier
-                            .weight(searchW)
-                            .height(COLLAPSED_ROW_H),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        GlassPill(
-                            height = COLLAPSED_ROW_H,
-                            modifier = Modifier.fillMaxWidth(), // make it fully take its weight
+                    if (navW > 0f) {
+                        Row(
+                            modifier = Modifier
+                                .weight(navW)
+                                .height(rowHeight),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            SearchStub(
-                                placeholder = "Search…",
-                                onClick = onSearchClick
+                            NavPill(
+                                height = if (useThreeSlot) COLLAPSED_ROW_H else BOTTOM_ROW_H,
+                                selected = selected,
+                                expanded = !useThreeSlot,
+                                onSelect = onSelect,
+                                onToggleExpand = { if (hasSearch) navExpanded = !navExpanded }
                             )
                         }
                     }
-                }
-
-                // ADD (right)
-                if (addW > 0f) {
-                    Row(
-                        modifier = Modifier
-                            .weight(addW)
-                            .height(rowHeight),
-                        horizontalArrangement = Arrangement.End,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        AddCircle(onClick = onAddClick, size = circleSize)
+                    if (searchW > 0f) {
+                        Row(
+                            modifier = Modifier
+                                .weight(searchW)
+                                .height(COLLAPSED_ROW_H),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            GlassPill(height = COLLAPSED_ROW_H, modifier = Modifier.fillMaxWidth()) {
+                                SearchStub(placeholder = "Search…", onClick = onSearchClick)
+                            }
+                        }
+                    }
+                    if (addW > 0f) {
+                        Row(
+                            modifier = Modifier
+                                .weight(addW)
+                                .height(rowHeight),
+                            horizontalArrangement = Arrangement.End,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            AddCircle(onClick = onAddClick, size = if (useThreeSlot) COLLAPSED_ROW_H else BOTTOM_ROW_H)
+                        }
                     }
                 }
             }
