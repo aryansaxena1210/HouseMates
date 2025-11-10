@@ -74,6 +74,7 @@ public class loginpage extends AppCompatActivity {
                     UserSession.userId = idAsLong;
                     UserSession.userName = user.getName();
                     UserSession.userEmail = user.getEmail();
+                    UserSession.setRoleString(user.role);
 
                     // --- Resolve houseId ---
                     // 1) From login payload (if backend included nested house)
