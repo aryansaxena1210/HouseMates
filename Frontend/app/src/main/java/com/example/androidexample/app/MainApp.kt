@@ -48,7 +48,9 @@ import com.example.androidexample.features.chat.model.ChatViewModelFactory
 import com.example.androidexample.features.members.ui.MembersScreen
 import com.example.androidexample.features.user.UserSession
 import com.example.androidexample.features.members.ui.MemberUi
-
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.androidexample.features.members.viewmodel.MembersViewModel
+import androidx.compose.material3.*
 
 sealed interface NavAction {
     data object OpenEventCreate : NavAction
@@ -63,8 +65,8 @@ fun MainApp(userName: String = "there") {
     val context = LocalContext.current
     val navActions = remember { kotlinx.coroutines.flow.MutableSharedFlow<NavAction>(extraBufferCapacity = 1) }
 
-    val role = UserSession.role.value
-    val showMembersTab = role == "ADMIN" || role == "OWNER"
+    val role = (UserSession.role.value ?: "").uppercase()
+    val showMembersTab = role == "ADMIN" || role == "OWNER" || role == "PRESIDENT"
 
     Box(Modifier.fillMaxSize().background(HMColors.Dark.Background)) {
 
@@ -148,21 +150,37 @@ fun MainApp(userName: String = "there") {
                 )
             }
             if (showMembersTab) {
+
                 composable(Route.Members.path) {
-                    // TODO replace with real VM data
-                    val demo: List<MemberUi> = remember {
-                        listOf(
-                            MemberUi(1, "Alex Johnson", listOf("Owner")),
-                            MemberUi(2, "Sam Lee", listOf("Admin")),
-                            MemberUi(3, "Taylor Kim", listOf("Member"))
-                        )
+                    val vm: MembersViewModel = viewModel()
+                    val ui = vm.state.collectAsState()
+
+                    when {
+                        ui.value.loading -> {
+                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                CircularProgressIndicator()
+                            }
+                        }
+                        ui.value.error != null -> {
+                            Column(
+                                Modifier.fillMaxSize().padding(16.dp),
+                                verticalArrangement = Arrangement.Center,
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(ui.value.error!!, color = HMColors.Dark.Text900)
+                                Spacer(Modifier.height(12.dp))
+                                Button(onClick = { vm.refresh() }) { Text("Retry") }
+                            }
+                        }
+                        else -> {
+                            MembersScreen(
+                                members = ui.value.members,
+                                onEditTask = { /* open member's tasks */ },
+                                onEditRole = { /* open role picker */ },
+                                onEditPermissions = { /* open permissions sheet */ }
+                            )
+                        }
                     }
-                    MembersScreen(
-                        members = demo,
-                        onEditTask = { /* open member's tasks */ },
-                        onEditRole = { /* open role picker */ },
-                        onEditPermissions = { /* open permissions sheet */ }
-                    )
                 }
             } else {
                 composable(Route.Tasks.path) {
@@ -232,8 +250,9 @@ private fun DynamicNavBar(
     val isMiddle    = selected == middleRoute
     val isTasks    = selected == Route.Tasks.path
 
+
     val hasSearch  = selected == Route.Events.path || selected == Route.Messages.path
-    val hasAdd     = isTasks || selected == Route.Events.path || selected == Route.Messages.path
+    val hasAdd     = isMiddle || selected == Route.Events.path || selected == Route.Messages.path
 
     // Visual metrics (tuned to your guidance)
     val GAP_H            = 8.dp
@@ -242,8 +261,8 @@ private fun DynamicNavBar(
     val COLLAPSED_ROW_H  = 46.dp
 
     // Collapsible nav cluster
-    var navExpanded by remember { mutableStateOf(isProfile || isTasks) }
-    LaunchedEffect(selected) { navExpanded = isProfile || isTasks }
+    var navExpanded by remember { mutableStateOf(isProfile || isMiddle) }
+    LaunchedEffect(selected) { navExpanded = isProfile || isMiddle }
 
     // Layout shares: 1/4 • 2/4 • 1/4 when collapsed; 3/4 • 1/4 when expanded
     val useThreeSlot = hasSearch && !navExpanded
@@ -261,7 +280,7 @@ private fun DynamicNavBar(
     val isTwoRowExpanded = hasSearch && navExpanded
     val rowHeight: Dp = when {
         isProfile -> BOTTOM_ROW_H
-        isTasks && !hasSearch -> BOTTOM_ROW_H
+        isMiddle && !hasSearch -> BOTTOM_ROW_H
         useThreeSlot -> COLLAPSED_ROW_H
         else -> BOTTOM_ROW_H
     }
