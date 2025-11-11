@@ -44,7 +44,7 @@ public class User {
     private List<Event> events = new ArrayList<>();
 
     @ManyToOne(optional = false)
-    @JsonManagedReference("user-house")
+    @JsonBackReference("user-house")
     private House house;
 
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)

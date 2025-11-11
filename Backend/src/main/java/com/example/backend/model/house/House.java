@@ -25,7 +25,7 @@ public class House {
     private Boolean greek;
 
     @OneToMany(mappedBy = "house",cascade = CascadeType.ALL)
-    @JsonBackReference("user-house")
+    @JsonManagedReference("user-house")
     private List<User> users = new ArrayList<>();
 
     @OneToMany(mappedBy = "house",cascade = CascadeType.ALL)
