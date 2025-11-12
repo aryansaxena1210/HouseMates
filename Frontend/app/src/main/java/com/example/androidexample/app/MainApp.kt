@@ -86,27 +86,21 @@ fun MainApp(userName: String = "there") {
 
 
             composable(
-                "subchat/{channelId}/{chatName}",
+                "subchat/{channelId}/{channelName}",
                 arguments = listOf(
                     navArgument("channelId") { type = NavType.LongType },
-                    navArgument("chatName")  { type = NavType.StringType }
+                    navArgument("channelName") { type = NavType.StringType }
                 )
             ) { backStackEntry ->
-                val channelId = backStackEntry.arguments?.getLong("channelId") ?: return@composable
-                val userId: Long = com.example.androidexample.features.user.UserSession.userId ?: 1L
-
-                val chatViewModel: ChatViewModel = viewModel(
-                    factory = com.example.androidexample.features.chat.model.ChatViewModelFactory(userId = userId)
-                )
-
-                ChatConversationScreen(
-                    currentUserId = userId,
-                    channelId = channelId,
-                    viewModel = chatViewModel
-                )
+                val channelId = backStackEntry.arguments?.getLong("channelId") ?: 1L
+                val channelName = backStackEntry.arguments?.getString("channelName") ?: "Announcements"
+                val currentUserId: Long = com.example.androidexample.features.user.UserSession.userId ?: 1L
+                val chatViewModel: ChatViewModel = viewModel(factory = com.example.androidexample.features.chat.model.ChatViewModelFactory(currentUserId))
+                ChatConversationScreen(currentUserId = currentUserId, channelId = channelId, viewModel = chatViewModel)
             }
 
 
+            //com.example.androidexample.features.user.UserSession.userId ?:
 
             composable(Route.Profile.path) {
                 ProfileScreen(

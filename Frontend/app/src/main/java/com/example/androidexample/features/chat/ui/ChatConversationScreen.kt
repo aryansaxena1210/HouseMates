@@ -1,5 +1,6 @@
 package com.example.androidexample.features.chat.ui
 
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -10,6 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.example.androidexample.features.chat.model.Message
 import com.example.androidexample.features.chat.theme.ChatColors
@@ -30,6 +32,8 @@ fun ChatConversationScreen(
     var inputText by remember { mutableStateOf("") }
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val formatter = DateTimeFormatter.ofPattern("HH:mm")
 
     LaunchedEffect(messages.size) {
         scope.launch {
@@ -48,15 +52,12 @@ fun ChatConversationScreen(
                 ChatBubble(
                     message = msg,
                     currentUserId = currentUserId,
-                    formatter = DateTimeFormatter.ofPattern("HH:mm")
+                    formatter = formatter
                 )
             }
         }
 
-        Row(
-            Modifier.fillMaxWidth().padding(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
             TextField(
                 value = inputText,
                 onValueChange = { inputText = it },
@@ -67,8 +68,10 @@ fun ChatConversationScreen(
             Button(onClick = {
                 val t = inputText.trim()
                 if (t.isNotEmpty()) {
-                    viewModel.sendMessage(t)
+                    viewModel.sendMessage(channelId, t)
                     inputText = ""
+                } else {
+                    Toast.makeText(context, "Cannot send empty message", Toast.LENGTH_SHORT).show()
                 }
             }) { Text("Send") }
         }
@@ -76,15 +79,10 @@ fun ChatConversationScreen(
 }
 
 @Composable
-private fun ChatBubble(
-    message: Message,
-    currentUserId: Long,
-    formatter: DateTimeFormatter
-) {
+private fun ChatBubble(message: Message, currentUserId: Long, formatter: DateTimeFormatter) {
     val isMe = message.senderId == currentUserId
     val alignment = if (isMe) Alignment.End else Alignment.Start
     val bubbleColor = if (isMe) ChatColors.Accent else ChatColors.Divider
-
     val formattedTime = try {
         val dt = LocalDateTime.parse(message.timestamp, DateTimeFormatter.ISO_DATE_TIME)
         dt.format(formatter)
@@ -101,7 +99,7 @@ private fun ChatBubble(
         horizontalAlignment = alignment,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp, horizontal = 8.dp)
+            .padding(vertical = 6.dp, horizontal = 12.dp)
     ) {
         Surface(
             color = bubbleColor,
@@ -109,20 +107,11 @@ private fun ChatBubble(
             tonalElevation = 2.dp,
             shadowElevation = 4.dp,
             modifier = Modifier
-                .widthIn(min = 120.dp, max = 300.dp)
+                .widthIn(min = 140.dp, max = 360.dp)
                 .padding(2.dp)
         ) {
-            Text(
-                text = message.content,
-                color = Color.White,
-                modifier = Modifier.padding(12.dp)
-            )
+            Text(text = message.content, color = Color.White, modifier = Modifier.padding(14.dp))
         }
-        Text(
-            text = formattedTime,
-            style = MaterialTheme.typography.labelSmall,
-            color = ChatColors.Text,
-            modifier = Modifier.padding(top = 2.dp)
-        )
+        Text(text = formattedTime, style = MaterialTheme.typography.labelSmall, color = ChatColors.Text, modifier = Modifier.padding(top = 4.dp))
     }
 }
