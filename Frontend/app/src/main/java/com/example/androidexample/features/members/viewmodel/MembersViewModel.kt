@@ -3,6 +3,7 @@ package com.example.androidexample.features.members.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.androidexample.core.network.RetrofitInstance
+import com.example.androidexample.features.house.api.HouseApi
 import com.example.androidexample.features.members.ui.MemberUi
 import com.example.androidexample.features.user.UserSession
 import com.example.androidexample.features.user.api.UserApi
@@ -19,51 +20,49 @@ data class MembersUiState(
 
 class MembersViewModel : ViewModel() {
 
-    private val api: UserApi = RetrofitInstance.getInstance().create(UserApi::class.java)
+    private val houseApi: HouseApi = RetrofitInstance.getInstance().create(HouseApi::class.java)
 
     private val _state = MutableStateFlow(MembersUiState(loading = true))
     val state: StateFlow<MembersUiState> = _state
 
+    init { refresh() }
+
     init {
         refresh()
     }
-
     fun refresh() {
         val houseId = UserSession.houseId
         if (houseId == null) {
-            _state.value = MembersUiState(
-                loading = false,
-                members = emptyList(),
-                error = "No house selected."
-            )
+            _state.value = MembersUiState(loading = false, error = "No house selected.")
             return
         }
 
-        _state.value = _state.value.copy(loading = true, error = null)
+        _state.value = MembersUiState(loading = true)
         viewModelScope.launch {
             try {
-                val allUsers: List<UserDto> = api.getUsers()  // suspend
-                val inMyHouse = allUsers.filter { it.house?.id == houseId }
-
-                val memberUis = inMyHouse.map { u ->
-                    MemberUi(
-                        id = u.id ?: -1L,
-                        name = u.name ?: (u.email ?: "Unknown"),
-                        roles = listOf((u.role ?: "MEMBER").uppercase())
+                val resp = houseApi.getById(houseId)
+                if (!resp.isSuccessful || resp.body() == null) {
+                    _state.value = MembersUiState(
+                        loading = false,
+                        error = "Failed to load house (${resp.code()})"
                     )
-                }.sortedBy { it.name.lowercase() }
+                    return@launch
+                }
 
-                _state.value = MembersUiState(
-                    loading = false,
-                    members = memberUis,
-                    error = null
-                )
+                val house = resp.body()!!
+                val members = (house.users ?: emptyList())
+                    .map { u ->
+                        MemberUi(
+                            id   = u.id ?: -1L,
+                            name = u.name ?: (u.email ?: "Unknown"),
+                            roles = listOf((u.role ?: "MEMBER").uppercase())
+                        )
+                    }
+                    .sortedBy { it.name.lowercase() }
+
+                _state.value = MembersUiState(loading = false, members = members)
             } catch (t: Throwable) {
-                _state.value = MembersUiState(
-                    loading = false,
-                    members = emptyList(),
-                    error = t.message ?: "Failed to load members"
-                )
+                _state.value = MembersUiState(loading = false, error = t.message ?: "Error")
             }
         }
     }
