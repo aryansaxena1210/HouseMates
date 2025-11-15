@@ -28,6 +28,8 @@ import com.example.androidexample.features.tasks.model.Task
 import java.time.format.DateTimeFormatter
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.graphics.Color
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -218,6 +220,98 @@ private fun TaskOverflowMenu(
                 onClick = { expanded = false; onDelete() }
             )
             // Add more options here if needed (e.g., "Assign", "Duplicate")
+        }
+    }
+}
+
+@Composable
+fun AdminTaskCard(
+    task: Task,
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var expanded by remember { mutableStateOf(false) }
+
+    Card(
+        modifier = modifier,
+        colors = CardDefaults.cardColors(containerColor = HMColors.Dark.Bg200),
+        shape = RoundedCornerShape(16.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { expanded = !expanded }
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // Title
+                Text(
+                    text = task.taskName,
+                    color = HMColors.Dark.Text950,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+
+                // Status chip
+                val statusText = if (task.isComplete) "Completed" else "Open"
+                val statusColor = if (task.isComplete) HMColors.Dark.Primary500 else HMColors.Dark.Bg100
+
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(statusColor)
+                        .padding(horizontal = 10.dp, vertical = 2.dp)
+                ) {
+                    Text(
+                        statusText,
+                        color = if (task.isComplete) HMColors.Dark.Text50 else HMColors.Dark.Text900,
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                }
+
+                Spacer(Modifier.width(8.dp))
+
+                // Arrow
+                Icon(
+                    imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                    contentDescription = if (expanded) "Collapse" else "Expand",
+                    tint = HMColors.Dark.Text900
+                )
+            }
+
+            // Due date row
+            val dueText = task.dueDate?.format(DateTimeFormatter.ISO_LOCAL_DATE) ?: "No due date"
+            Text(
+                text = "Due: $dueText",
+                color = HMColors.Dark.Text900,
+                style = MaterialTheme.typography.bodySmall
+            )
+
+            AnimatedVisibility(visible = expanded, enter = fadeIn(), exit = fadeOut()) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    val desc = task.description ?: task.type ?: "No description"
+                    Text(
+                        text = desc,
+                        color = HMColors.Dark.Text900,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End
+                    ) {
+                        TextButton(onClick = onDelete) {
+                            Text("Delete", color = MaterialTheme.colorScheme.error)
+                        }
+                    }
+                }
+            }
         }
     }
 }
