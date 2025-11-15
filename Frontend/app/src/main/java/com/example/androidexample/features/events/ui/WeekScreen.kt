@@ -66,6 +66,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Divider
+import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalFoundationApi::class)
 
@@ -91,6 +92,18 @@ private fun DayTimelinePage(
     val HOUR_HEIGHT = 64.dp
     val GUTTER_W = 56.dp
     val gridHeight = HOUR_HEIGHT * 24
+
+    // Live current time (updates every minute)
+    var now by remember { mutableStateOf(LocalTime.now()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            now = LocalTime.now()
+            delay(60_000) // update once per minute
+        }
+    }
+    val today = LocalDate.now()
+    val isToday = date == today
+    val nowMinutes = now.toSecondOfDay() / 60 // 0..1439
 
     Column(Modifier.fillMaxSize()) {
         // Header
@@ -145,17 +158,58 @@ private fun DayTimelinePage(
                 colorText = HMColors.Dark.Text900
             )
 
+            // Events layer (now-aware)
             TimedEventsLayer(
                 events = timed,
                 hourHeight = HOUR_HEIGHT,
                 gutterWidth = GUTTER_W,
                 totalContentWidth = contentW,
-                onEventClick = onEventClick
+                onEventClick = onEventClick,
+                currentMinutesOfDay = if (isToday) nowMinutes else null
             )
+
+            // ---- CURRENT TIME MARKER (bubble + horizontal line) ----
+            if (isToday) {
+                val clampedMinutes = nowMinutes.coerceIn(0, MINUTES_IN_DAY - 1)
+                val fraction = clampedMinutes / 60f // hours as float
+                val yOffset = HOUR_HEIGHT * fraction
+
+                // Bubble on left gutter with current time
+                Surface(
+                    color = HMColors.Dark.Primary500,
+                    shape = RoundedCornerShape(999.dp),
+                    tonalElevation = 0.dp,
+                    shadowElevation = 6.dp,
+                    modifier = Modifier
+                        .offset(
+                            x = 8.dp,
+                            y = (yOffset - 10.dp).coerceAtLeast(0.dp)
+                        )
+                        .padding(horizontal = 0.dp)
+                ) {
+                    Text(
+                        text = now.format(DateTimeFormatter.ofPattern("HH:mm")),
+                        color = HMColors.Dark.Text50,
+                        style = MaterialTheme.typography.labelMedium,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
+                }
+
+                // Horizontal line across the content area (aligned with bubble)
+                Box(
+                    modifier = Modifier
+                        .offset(
+                            x = GUTTER_W,
+                            y = yOffset
+                        )
+                        .width(contentW)
+                        .height(2.dp)
+                        .background(HMColors.Dark.Primary500)
+                )
+            }
         }
     }
 }
-
 @Composable
 private fun AllDayChipsRow(
     events: List<Event>,
@@ -351,7 +405,8 @@ private fun TimedEventsLayer(
     hourHeight: Dp,
     gutterWidth: Dp,
     totalContentWidth: Dp,
-    onEventClick: (Event) -> Unit
+    onEventClick: (Event) -> Unit,
+    currentMinutesOfDay: Int? = null
 ) {
     val placed = remember(events) { buildOverlapColumns(events) }
     val density = LocalDensity.current
@@ -368,14 +423,27 @@ private fun TimedEventsLayer(
             val colW = (totalContentWidth / columns)
             val x = gutterWidth + colW * pe.column
 
+            val isCurrent = currentMinutesOfDay != null &&
+                    currentMinutesOfDay in pe.startMin until pe.endMin
+
+            val bgColor = if (isCurrent)
+                HMColors.Dark.Primary500.copy(alpha = 0.35f)
+            else
+                HMColors.Dark.Bg200
+
+            val borderColor = if (isCurrent)
+                HMColors.Dark.Primary500
+            else
+                HMColors.Dark.Divider
+
             Box(
                 modifier = Modifier
                     .offset(x = x, y = with(density) { y.toDp() })
                     .width(colW - 4.dp)
                     .height(with(density) { h.toDp() })
                     .clip(RoundedCornerShape(10.dp))
-                    .background(HMColors.Dark.Bg200)
-                    .border(BorderStroke(1.dp, HMColors.Dark.Divider), RoundedCornerShape(10.dp))
+                    .background(bgColor)
+                    .border(BorderStroke(1.dp, borderColor), RoundedCornerShape(10.dp))
                     .clickable { onEventClick(pe.event) }
                     .padding(8.dp)
             ) {
@@ -893,6 +961,10 @@ private fun DailySummaryPage(
     val dayName = date.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault())
     val dateStr = date.format(DateTimeFormatter.ofPattern("MMMM d, yyyy"))
 
+    val today = LocalDate.now()
+    val now = LocalTime.now()
+    val isToday = date == today
+
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         Text(dayName, style = MaterialTheme.typography.titleMedium.copy(color = HMColors.Dark.Text900))
         Text(
@@ -908,7 +980,19 @@ private fun DailySummaryPage(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 contentPadding = PaddingValues(vertical = 8.dp)
             ) {
-                items(events) { e -> EventCard(e, onEventClick) }
+                items(events) { e ->
+                    val highlight = isToday &&
+                            e.start != null &&
+                            e.end != null &&
+                            !now.isBefore(e.start) &&
+                            now.isBefore(e.end)
+
+                    EventCard(
+                        e = e,
+                        onEventClick = onEventClick,
+                        highlight = highlight
+                    )
+                }
             }
         }
     }
@@ -917,10 +1001,16 @@ private fun DailySummaryPage(
 @Composable
 private fun EventCard(
     e: Event,
-    onEventClick: (Event) -> Unit
+    onEventClick: (Event) -> Unit,
+    highlight: Boolean = false
 ) {
+    val bg = if (highlight)
+        HMColors.Dark.Primary500.copy(alpha = 0.35f)
+    else
+        HMColors.Dark.Bg200
+
     Card(
-        colors = CardDefaults.cardColors(containerColor = HMColors.Dark.Bg200),
+        colors = CardDefaults.cardColors(containerColor = bg),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         modifier = Modifier
             .fillMaxWidth()
