@@ -72,6 +72,8 @@ fun MainApp(userName: String = "there") {
     val role = (UserSession.role.value ?: "").uppercase()
     val showMembersTab = role == "ADMIN" || role == "OWNER" || role == "PRESIDENT"
 
+    val canCreateEvents = role == "ADMIN" || role == "OWNER" || role == "PRESIDENT"
+
     Box(Modifier.fillMaxSize().background(HMColors.Dark.Background)) {
 
         NavHost(
@@ -273,7 +275,8 @@ fun MainApp(userName: String = "there") {
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .zIndex(2f),
-                onHeightChanged = { navBarHeight = it }
+                onHeightChanged = { navBarHeight = it },
+                canCreateEvents = canCreateEvents
         )
     }
 }
@@ -287,6 +290,7 @@ private fun DynamicNavBar(
     onSearchClick: () -> Unit,
     modifier: Modifier = Modifier,
     onHeightChanged: (Dp) -> Unit = {},
+    canCreateEvents: Boolean
 ) {
     val middleRoute = if (showMembersTab) Route.Members.path else Route.Tasks.path
     val middleLabel = if (showMembersTab) "Members" else "Tasks"
@@ -294,11 +298,17 @@ private fun DynamicNavBar(
 
     val isProfile   = selected == Route.Profile.path
     val isMiddle    = selected == middleRoute
-    val isTasks    = selected == Route.Tasks.path
+    val isTasks     = selected == Route.Tasks.path
+    val isEvents    = selected == Route.Events.path
 
 
     val hasSearch  = selected == Route.Events.path || selected == Route.Messages.path
-    val hasAdd     = isMiddle || selected == Route.Events.path || selected == Route.Messages.path
+    // Only privileged roles can create events, everyone else sees no "+" on Events
+    val hasAdd     = isMiddle ||
+            selected == Route.Messages.path ||
+            (isEvents && canCreateEvents)
+
+    val nonPrivEvents = isEvents && !canCreateEvents
 
     // Visual metrics (tuned to your guidance)
     val GAP_H            = 8.dp
@@ -308,12 +318,22 @@ private fun DynamicNavBar(
 
     // Collapsible nav cluster
     var navExpanded by remember { mutableStateOf(isProfile || isMiddle) }
-    LaunchedEffect(selected) { navExpanded = isProfile || isMiddle }
-
+    LaunchedEffect(selected, nonPrivEvents) {
+        navExpanded = if (nonPrivEvents) {
+            true
+        } else {
+            isProfile || isMiddle
+        }
+    }
     // Layout shares: 1/4 • 2/4 • 1/4 when collapsed; 3/4 • 1/4 when expanded
-    val useThreeSlot = hasSearch && !navExpanded
+    val useThreeSlot = hasSearch && !navExpanded && !nonPrivEvents
 
-    val navWeightTarget    = when { isProfile -> 1f; useThreeSlot -> 0.9f; else -> 3f }
+
+    val navWeightTarget    = when {
+        isProfile -> 1f
+        useThreeSlot -> 0.9f
+        else -> 3f
+    }
     val searchWeightTarget = if (useThreeSlot) 4.2f else 0f   // was 3.5f
     val addWeightTarget    = if (hasAdd)        0.9f else 0f  // was 1f
 
@@ -323,7 +343,8 @@ private fun DynamicNavBar(
     val addW    by animateFloatAsState(addWeightTarget,    label = "addW")
 
     // Dynamic heights and circle size
-    val isTwoRowExpanded = hasSearch && navExpanded
+    val isTwoRowExpanded = hasSearch && navExpanded && !nonPrivEvents
+
     val rowHeight: Dp = when {
         isProfile -> BOTTOM_ROW_H
         isMiddle && !hasSearch -> BOTTOM_ROW_H
@@ -346,7 +367,7 @@ private fun DynamicNavBar(
         modifier = modifier
             .fillMaxWidth()
             .height(totalHeight),
-        contentAlignment = Alignment.BottomCenter
+             contentAlignment = Alignment.BottomCenter
     ) {
         Box(
             modifier = Modifier
@@ -397,46 +418,82 @@ private fun DynamicNavBar(
                         .fillMaxWidth(0.90f),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    if (navW > 0f) {
+                    if (nonPrivEvents) {
+                        // ---- Non-admin Events: one row = full tabs + circular search button ----
                         Row(
                             modifier = Modifier
-                                .weight(navW)
-                                .height(rowHeight),
+                                .weight(1f)
+                                .height(BOTTOM_ROW_H),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             NavPill(
-                                height = if (useThreeSlot) COLLAPSED_ROW_H else BOTTOM_ROW_H,
+                                height = BOTTOM_ROW_H,
                                 selected = selected,
-                                expanded = !useThreeSlot,
+                                expanded = true,              // always expanded tabs
                                 onSelect = onSelect,
-                                onToggleExpand = { if (hasSearch) navExpanded = !navExpanded },
+                                onToggleExpand = {},          // no collapse behavior here
                                 middleRoute = middleRoute,
                                 middleLabel = middleLabel,
                                 middleIcon = middleIcon
                             )
                         }
-                    }
-                    if (searchW > 0f) {
-                        Row(
-                            modifier = Modifier
-                                .weight(searchW)
-                                .height(COLLAPSED_ROW_H),
-                            verticalAlignment = Alignment.CenterVertically
+                        Spacer(Modifier.width(12.dp))
+                        GlassCircle(
+                            size = BOTTOM_ROW_H,
+                            onClick = onSearchClick
                         ) {
-                            GlassPill(height = COLLAPSED_ROW_H, modifier = Modifier.fillMaxWidth()) {
-                                SearchStub(placeholder = "Search…", onClick = onSearchClick)
+                            Icon(
+                                imageVector = Icons.Filled.Search,
+                                contentDescription = "Search",
+                                tint = HMColors.Dark.Primary500
+                            )
+                        }
+                    } else {
+                        // ---- Original behavior for everyone else ----
+                        if (navW > 0f) {
+                            Row(
+                                modifier = Modifier
+                                    .weight(navW)
+                                    .height(rowHeight),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                NavPill(
+                                    height = if (useThreeSlot) COLLAPSED_ROW_H else BOTTOM_ROW_H,
+                                    selected = selected,
+                                    expanded = !useThreeSlot,
+                                    onSelect = onSelect,
+                                    onToggleExpand = { if (hasSearch) navExpanded = !navExpanded },
+                                    middleRoute = middleRoute,
+                                    middleLabel = middleLabel,
+                                    middleIcon = middleIcon
+                                )
                             }
                         }
-                    }
-                    if (addW > 0f) {
-                        Row(
-                            modifier = Modifier
-                                .weight(addW)
-                                .height(rowHeight),
-                            horizontalArrangement = Arrangement.End,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            AddCircle(onClick = onAddClick, size = if (useThreeSlot) COLLAPSED_ROW_H else BOTTOM_ROW_H)
+                        if (searchW > 0f) {
+                            Row(
+                                modifier = Modifier
+                                    .weight(searchW)
+                                    .height(COLLAPSED_ROW_H),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                GlassPill(height = COLLAPSED_ROW_H, modifier = Modifier.fillMaxWidth()) {
+                                    SearchStub(placeholder = "Search…", onClick = onSearchClick)
+                                }
+                            }
+                        }
+                        if (addW > 0f) {
+                            Row(
+                                modifier = Modifier
+                                    .weight(addW)
+                                    .height(rowHeight),
+                                horizontalArrangement = Arrangement.End,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                AddCircle(
+                                    onClick = onAddClick,
+                                    size = if (useThreeSlot) COLLAPSED_ROW_H else BOTTOM_ROW_H
+                                )
+                            }
                         }
                     }
                 }
