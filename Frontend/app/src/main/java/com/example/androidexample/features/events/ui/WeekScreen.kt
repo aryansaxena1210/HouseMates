@@ -83,7 +83,8 @@ private fun isAllDay(e: Event): Boolean {
 private fun DayTimelinePage(
     date: LocalDate,
     events: List<Event>,
-    onEventClick: (Event) -> Unit
+    onEventClick: (Event) -> Unit,
+    bottomPadding: Dp = 0.dp
 ) {
     val allDay = remember(events) { events.filter(::isAllDay) }
     val timed  = remember(events) { events.filterNot(::isAllDay) }
@@ -133,6 +134,7 @@ private fun DayTimelinePage(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(scrollState)
+                .padding(bottom = bottomPadding)
         ) {
             val maxW: Dp = this.maxWidth
             val maxH: Dp = gridHeight
@@ -544,7 +546,8 @@ private fun CreateEventDialog(
 fun WeekScreen(
     vm: WeekViewModel = viewModel(),
     onEventClick: (Event) -> Unit = {},
-    navActions: kotlinx.coroutines.flow.Flow<NavAction>? = null
+    navActions: kotlinx.coroutines.flow.Flow<NavAction>? = null,
+    bottomNavPadding: Dp = 0.dp
 ) {
     var headerHeightDp by remember { mutableStateOf(0.dp) }
     val density = LocalDensity.current
@@ -633,7 +636,12 @@ fun WeekScreen(
         ) { page ->
             val date = vm.dailyData[page]
             val events = vm.getEventsForDay(date)
-            DayTimelinePage(date, events, onEventClick)
+            DayTimelinePage(
+                date = date,
+                events = events,
+                onEventClick = onEventClick,
+                bottomPadding = bottomNavPadding
+            )
         }
 
 

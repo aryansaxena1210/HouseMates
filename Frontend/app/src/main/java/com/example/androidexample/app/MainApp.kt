@@ -67,6 +67,8 @@ fun MainApp(userName: String = "there") {
     val context = LocalContext.current
     val navActions = remember { kotlinx.coroutines.flow.MutableSharedFlow<NavAction>(extraBufferCapacity = 1) }
 
+    var navBarHeight by remember { mutableStateOf(0.dp) }
+
     val role = (UserSession.role.value ?: "").uppercase()
     val showMembersTab = role == "ADMIN" || role == "OWNER" || role == "PRESIDENT"
 
@@ -74,7 +76,7 @@ fun MainApp(userName: String = "there") {
 
         NavHost(
             navController = navController,
-            startDestination = Route.Events.path,
+            startDestination = Route.Profile.path,
             modifier = Modifier
                 .fillMaxSize()
         ) {
@@ -87,7 +89,8 @@ fun MainApp(userName: String = "there") {
                     onEventClick = { e ->
                         navController.navigate(Route.EventDetail.build(e.id))
                     },
-                    navActions = navActions
+                        navActions = navActions,
+                        bottomNavPadding = navBarHeight
                 )
             }
             composable(Route.Messages.path) {
@@ -269,7 +272,8 @@ fun MainApp(userName: String = "there") {
             },
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .zIndex(2f)
+                .zIndex(2f),
+                onHeightChanged = { navBarHeight = it }
         )
     }
 }
