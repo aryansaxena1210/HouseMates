@@ -67,6 +67,8 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Divider
 import kotlinx.coroutines.delay
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 
 @OptIn(ExperimentalFoundationApi::class)
 
@@ -618,6 +620,7 @@ fun WeekScreen(
             onVisibleWeekChange = vm::onVisibleWeekChanged,
             loadMoreBefore = vm::loadMoreBefore,
             loadMoreAfter = vm::loadMoreAfter,
+            hasEventsForDate = { date -> vm.getEventsForDay(date).isNotEmpty() },
             modifier = Modifier
                 .align(Alignment.TopStart)
                 .zIndex(1f)
@@ -678,6 +681,7 @@ private fun CollapsibleCalendarHeader(
     onVisibleWeekChange: (LocalDate) -> Unit,
     loadMoreBefore: () -> Unit,
     loadMoreAfter: () -> Unit,
+    hasEventsForDate: (LocalDate) -> Boolean,
     modifier: Modifier = Modifier
 ) {
 
@@ -732,14 +736,16 @@ private fun CollapsibleCalendarHeader(
                 onDayClick = onSelectDay,
                 onVisibleWeekChange = onVisibleWeekChange,
                 loadMoreBefore = loadMoreBefore,
-                loadMoreAfter = loadMoreAfter
+                loadMoreAfter = loadMoreAfter,
+                hasEventsForDate = hasEventsForDate
             )
         } else {
             MonthPagerGrid(
                 selectedDate = selectedDate,
                 headerMonthDate = headerMonthDate,
                 onSelectDay = onSelectDay,
-                onMonthChanged = onMonthChanged
+                onMonthChanged = onMonthChanged,
+                hasEventsForDate = hasEventsForDate
             )
         }
 
@@ -753,7 +759,8 @@ private fun MonthPagerGrid(
     selectedDate: LocalDate,
     headerMonthDate: LocalDate,
     onSelectDay: (LocalDate) -> Unit,
-    onMonthChanged: (LocalDate) -> Unit
+    onMonthChanged: (LocalDate) -> Unit,
+    hasEventsForDate: (LocalDate) -> Boolean
 ) {
     // Build a small window of months around the header month to page between
     val months = remember(headerMonthDate) {
@@ -796,6 +803,7 @@ private fun MonthPagerGrid(
                             date = day,
                             isSelected = isSel,
                             isSameMonth = inMonth,
+                            hasEvents = hasEventsForDate(day),
                             onClick = { onSelectDay(day) }
                         )
                     }
@@ -887,7 +895,8 @@ private fun WeekSelector(
     onDayClick: (LocalDate) -> Unit,
     onVisibleWeekChange: (LocalDate) -> Unit,
     loadMoreBefore: () -> Unit,
-    loadMoreAfter: () -> Unit
+    loadMoreAfter: () -> Unit,
+    hasEventsForDate: (LocalDate) -> Boolean = { _ -> false }
 ) {
     val visibleIndex by remember(weeks, selectedDate) {
         mutableIntStateOf(weeks.indexOfFirst { it.days.contains(selectedDate) }.coerceAtLeast(0))
@@ -915,6 +924,7 @@ private fun WeekSelector(
                     date = day,
                     isSelected = day == selectedDate,
                     isSameMonth = day.month == currentWeek.startOfWeek.month,
+                    hasEvents = hasEventsForDate(day),
                     onClick = { onDayClick(day) }
                 )
             }
@@ -928,6 +938,7 @@ private fun DayCell(
     date: LocalDate,
     isSelected: Boolean,
     isSameMonth: Boolean,
+    hasEvents: Boolean = false,
     onClick: () -> Unit
 ) {
     val today = LocalDate.now()
@@ -949,14 +960,30 @@ private fun DayCell(
             .clickable { onClick() },
         contentAlignment = Alignment.Center
     ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
         Text(
             text = date.dayOfMonth.toString(),
             color = textColor,
             style = MaterialTheme.typography.bodyMedium.copy(
-                fontWeight = if (isToday || isSelected) FontWeight.SemiBold else FontWeight.Medium
+            fontWeight = if (isToday || isSelected) FontWeight.SemiBold else FontWeight.Medium
             ),
             modifier = Modifier.alpha(alpha)
         )
+            if (hasEvents && !isSelected) {
+               Spacer(Modifier.height(2.dp))
+                Box(
+                    modifier = Modifier
+                    .size(4.dp)
+                    .background(
+                        color = HMColors.Dark.Primary500,
+                        shape = CircleShape
+                    )
+                )
+            }
+        }
     }
 }
 
