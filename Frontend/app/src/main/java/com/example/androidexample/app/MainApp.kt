@@ -282,6 +282,7 @@ private fun DynamicNavBar(
     onAddClick: () -> Unit,
     onSearchClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onHeightChanged: (Dp) -> Unit = {},
 ) {
     val middleRoute = if (showMembersTab) Route.Members.path else Route.Tasks.path
     val middleLabel = if (showMembersTab) "Members" else "Tasks"
@@ -331,19 +332,23 @@ private fun DynamicNavBar(
 
     val navBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val extraLift = 12.dp
+    val totalHeight = barHeight + navBarInset + extraLift
 
+    LaunchedEffect(totalHeight) {
+        onHeightChanged(totalHeight)
+    }
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(barHeight + navBarInset + extraLift),
+            .height(totalHeight),
         contentAlignment = Alignment.BottomCenter
     ) {
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .height(barHeight + navBarInset + extraLift)
+                .height(totalHeight)
                 .zIndex(0f)
                 .background(
                     Brush.verticalGradient(
