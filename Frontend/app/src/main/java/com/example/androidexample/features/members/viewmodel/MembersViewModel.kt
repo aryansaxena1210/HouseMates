@@ -26,10 +26,6 @@ class MembersViewModel : ViewModel() {
     val state: StateFlow<MembersUiState> = _state
 
     init { refresh() }
-
-    init {
-        refresh()
-    }
     fun refresh() {
         val houseId = UserSession.houseId
         if (houseId == null) {
@@ -55,7 +51,8 @@ class MembersViewModel : ViewModel() {
                         MemberUi(
                             id   = u.id ?: -1L,
                             name = u.name ?: (u.email ?: "Unknown"),
-                            roles = listOf((u.role ?: "MEMBER").uppercase())
+                            roles = listOf((u.role ?: "MEMBER").uppercase()),
+                            email = u.email
                         )
                     }
                     .sortedBy { it.name.lowercase() }
