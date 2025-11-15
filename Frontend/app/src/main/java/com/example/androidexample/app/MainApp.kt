@@ -51,6 +51,8 @@ import com.example.androidexample.features.members.ui.MemberUi
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.androidexample.features.members.viewmodel.MembersViewModel
 import androidx.compose.material3.*
+import com.example.androidexample.features.members.ui.MemberDetailScreen
+import com.example.androidexample.features.members.ui.MemberTasksScreen
 
 sealed interface NavAction {
     data object OpenEventCreate : NavAction
@@ -76,6 +78,10 @@ fun MainApp(userName: String = "there") {
             modifier = Modifier
                 .fillMaxSize()
         ) {
+            composable(Route.Tasks.path) {
+                TaskScreen()
+            }
+
             composable(Route.Events.path) {
                 WeekScreen(
                     onEventClick = { e ->
@@ -175,9 +181,18 @@ fun MainApp(userName: String = "there") {
                         else -> {
                             MembersScreen(
                                 members = ui.value.members,
-                                onEditTask = { /* open member's tasks */ },
-                                onEditRole = { /* open role picker */ },
-                                onEditPermissions = { /* open permissions sheet */ }
+                                onEditTask = { memberId ->
+                                    navController.navigate(Route.MemberTasks.build(memberId))
+                                },
+                                onEditRole = { memberId ->
+                                    // TODO: open role picker bottom sheet
+                                },
+                                onEditPermissions = { memberId ->
+                                    // TODO: open permissions sheet
+                                },
+                                onOpenMember = { memberId ->
+                                    navController.navigate(Route.MemberDetail.build(memberId))
+                                }
                             )
                         }
                     }
@@ -198,6 +213,32 @@ fun MainApp(userName: String = "there") {
                     onBack = { navController.popBackStack() }
                 )
             }
+
+            composable(
+                route = Route.MemberDetail.path,
+                arguments = listOf(navArgument("memberId") { type = NavType.LongType })
+            ) { backStackEntry ->
+                val memberId = backStackEntry.arguments?.getLong("memberId") ?: return@composable
+                MemberDetailScreen(
+                    memberId = memberId,
+                    onBack = { navController.popBackStack() },
+                    onOpenTasks = { id ->
+                        navController.navigate(Route.MemberTasks.build(id))
+                    }
+                )
+            }
+
+            composable(
+                route = Route.MemberTasks.path,
+                arguments = listOf(navArgument("memberId") { type = NavType.LongType })
+            ) { backStackEntry ->
+                val memberId = backStackEntry.arguments?.getLong("memberId") ?: return@composable
+                MemberTasksScreen(
+                    memberId = memberId,
+                    onBack = { navController.popBackStack() }
+                )
+            }
+
         }
 
         DynamicNavBar(
