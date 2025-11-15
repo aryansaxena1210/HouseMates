@@ -15,21 +15,24 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.androidexample.core.ui.theme.HMColors
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.unit.dp
+import androidx.compose.material.icons.filled.Person
 
 
 data class MemberUi(
     val id: Long,
     val name: String,
-    val roles: List<String>
+    val roles: List<String>,
+    val email: String? = null
 )
-
 @Composable
 fun MembersScreen(
     members: List<MemberUi>,
     onEditTask: (memberId: Long) -> Unit,
     onEditRole: (memberId: Long) -> Unit,
-    onEditPermissions: (memberId: Long) -> Unit
+    onEditPermissions: (memberId: Long) -> Unit,
+    onOpenMember: (memberId: Long) -> Unit
 ) {
     Column(
         Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp)
@@ -55,6 +58,7 @@ fun MembersScreen(
                 items(members, key = { it.id }) { m ->
                     MemberCard(
                         member = m,
+                        onOpen = { onOpenMember(m.id) },
                         onEditTask = { onEditTask(m.id) },
                         onEditRole = { onEditRole(m.id) },
                         onEditPermissions = { onEditPermissions(m.id) }
@@ -68,6 +72,7 @@ fun MembersScreen(
 @Composable
 private fun MemberCard(
     member: MemberUi,
+    onOpen: () -> Unit,
     onEditTask: () -> Unit,
     onEditRole: () -> Unit,
     onEditPermissions: () -> Unit
@@ -77,14 +82,40 @@ private fun MemberCard(
         tonalElevation = 0.dp,
         shadowElevation = 0.dp,
         shape = MaterialTheme.shapes.large,
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onOpen() }
     ) {
         Row(
             Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Left: name + roles
-            Column(Modifier.weight(1f)) {
+            // LEFT: circular avatar placeholder
+            Surface(
+                shape = MaterialTheme.shapes.extraLarge,
+                color = HMColors.Dark.Bg100,
+                modifier = Modifier
+                    .size(44.dp)
+            ) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Person,
+                        contentDescription = "Avatar",
+                        tint = HMColors.Dark.Text900
+                    )
+                }
+            }
+
+            Spacer(Modifier.width(12.dp))
+
+            // MIDDLE: name + first role
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
                 Text(
                     member.name,
                     style = MaterialTheme.typography.titleMedium.copy(
@@ -93,23 +124,18 @@ private fun MemberCard(
                     ),
                     maxLines = 1
                 )
-                Spacer(Modifier.height(4.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    member.roles.forEach { r ->
-                        AssistChip(
-                            onClick = { /* no-op */ },
-                            label = { Text(r) },
-                            border = BorderStroke(1.dp, HMColors.Dark.Divider),
-                            colors = AssistChipDefaults.assistChipColors(
-                                labelColor = HMColors.Dark.Text900,
-                                containerColor = HMColors.Dark.Bg100
-                            )
-                        )
-                    }
-                }
+
+                val primaryRole = member.roles.firstOrNull() ?: "Member"
+                Text(
+                    primaryRole.uppercase(),
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        color = HMColors.Dark.Text900
+                    ),
+                    maxLines = 1
+                )
             }
 
-            // Right: menu
+            // RIGHT: menu
             var open by remember { mutableStateOf(false) }
             Box {
                 IconButton(onClick = { open = true }) {
@@ -117,7 +143,7 @@ private fun MemberCard(
                 }
                 DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
                     DropdownMenuItem(
-                        text = { Text("Edit task") },
+                        text = { Text("View tasks") },
                         onClick = { open = false; onEditTask() }
                     )
                     DropdownMenuItem(
