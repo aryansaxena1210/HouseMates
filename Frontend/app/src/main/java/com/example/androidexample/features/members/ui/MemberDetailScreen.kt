@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.TextFieldDefaults
+import com.example.androidexample.features.user.dto.UserUpdateRequest
 
 data class MemberDetailState(
     val loading: Boolean = true,
@@ -135,8 +136,43 @@ fun MemberDetailScreen(
 
                     EditUserSection(
                         user = user,
-                        onUpdate = { updatedName, updatedRole ->
-                            // TODO: hook update
+                        onUpdate = { _, updatedRole ->
+                            val currentUser = state.user ?: return@EditUserSection
+                            val roleToSend = updatedRole?.uppercase() ?: return@EditUserSection
+
+                            scope.launch {
+                                val retrofit = RetrofitInstance.getInstance()
+                                val userApi = retrofit.create(UserApi::class.java)
+
+                                state = state.copy(error = null, loading = true)
+
+                                try {
+                                    val resp = userApi.updateUser(
+                                        currentUser.id ?: return@launch,
+                                        UserUpdateRequest(
+                                            role = roleToSend
+                                        )
+                                    )
+
+                                    if (resp.isSuccessful) {
+                                        val updatedUser = resp.body()
+                                        state = state.copy(
+                                            loading = false,
+                                            user = updatedUser ?: currentUser
+                                        )
+                                    } else {
+                                        state = state.copy(
+                                            loading = false,
+                                            error = "Failed to update role (${resp.code()})"
+                                        )
+                                    }
+                                } catch (t: Throwable) {
+                                    state = state.copy(
+                                        loading = false,
+                                        error = t.message ?: "Failed to update role"
+                                    )
+                                }
+                            }
                         }
                     )
                 }
