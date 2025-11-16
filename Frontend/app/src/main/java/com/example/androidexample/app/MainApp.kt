@@ -250,7 +250,8 @@ fun MainApp(userName: String = "there") {
                     onBack = { navController.popBackStack() },
                     onOpenTasks = { id ->
                         navController.navigate(Route.MemberTasks.build(id))
-                    }
+                    },
+                    bottomNavPadding = navBarHeight
                 )
             }
 
@@ -415,11 +416,18 @@ private fun DynamicNavBar(
     val extraLift = 12.dp
     val totalHeight = barHeight + navBarInset + extraLift
 
-    val gradientExtraHeight = 48.dp
+    val gradientExtraHeight = 20.dp
 
     var lastCollapseTick by remember { mutableStateOf(0) }
 
-    LaunchedEffect(scrollCollapseTick, isTwoRowExpanded) {
+    LaunchedEffect(selected) {
+        if (selected != Route.Events.path) {
+            navExpanded = false
+            lastCollapseTick = scrollCollapseTick
+        }
+    }
+
+    LaunchedEffect(scrollCollapseTick) {
         if (scrollCollapseTick > lastCollapseTick && isTwoRowExpanded) {
             navExpanded = false
             lastCollapseTick = scrollCollapseTick

@@ -24,6 +24,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import androidx.compose.ui.unit.Dp
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.TextFieldDefaults
 
 data class MemberDetailState(
     val loading: Boolean = true,
@@ -36,7 +40,8 @@ data class MemberDetailState(
 fun MemberDetailScreen(
     memberId: Long,
     onBack: () -> Unit,
-    onOpenTasks: (Long) -> Unit
+    onOpenTasks: (Long) -> Unit,
+    bottomNavPadding: Dp = 0.dp
 ) {
     val scope = rememberCoroutineScope()
     var state by remember { mutableStateOf(MemberDetailState()) }
@@ -83,7 +88,7 @@ fun MemberDetailScreen(
                 .background(
                     Brush.verticalGradient(
                         listOf(
-                            Color(0xFF261547),
+                            Color(0xFF1B0E37),
                             HMColors.Dark.Background
                         )
                     )
@@ -93,7 +98,12 @@ fun MemberDetailScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp)
+                .padding(
+                    top = 12.dp,
+                    bottom = 12.dp + bottomNavPadding + 24.dp
+                ),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             TopBar(onBack = onBack)
@@ -115,25 +125,18 @@ fun MemberDetailScreen(
 
                     Spacer(Modifier.height(8.dp))
 
-                    // TASKS widget
                     TasksWidget(
                         tasks = state.tasksPreview,
                         onOpenTasks = { onOpenTasks(memberId) }
                     )
 
-                    // GRADES widget (placeholder)
                     GradesWidgetPlaceholder()
-
-                    // PAYMENTS widget (placeholder)
                     PaymentsWidgetPlaceholder()
 
-                    // USER FIELDS / EDIT
                     EditUserSection(
                         user = user,
                         onUpdate = { updatedName, updatedRole ->
-                            // TODO: hook to UserApi.updateUser with UserUpdateRequest
-                            // updatedName: String?
-                            // updatedRole: String?
+                            // TODO: hook update
                         }
                     )
                 }
@@ -147,19 +150,23 @@ private fun TopBar(onBack: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth(),
+        horizontalArrangement = Arrangement.Start,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        IconButton(onClick = onBack) {
-            Icon(Icons.Filled.ArrowBack, contentDescription = "Back", tint = HMColors.Dark.Text50)
+        Surface(
+            shape = CircleShape,
+            color = HMColors.Dark.Bg100.copy(alpha = 0.9f),
+            tonalElevation = 0.dp,
+            shadowElevation = 8.dp
+        ) {
+            IconButton(onClick = onBack) {
+                Icon(
+                    imageVector = Icons.Filled.ArrowBack,
+                    contentDescription = "Back",
+                    tint = HMColors.Dark.Text950
+                )
+            }
         }
-        Spacer(Modifier.width(4.dp))
-        Text(
-            "Member overview",
-            style = MaterialTheme.typography.titleMedium.copy(
-                color = HMColors.Dark.Text50,
-                fontWeight = FontWeight.SemiBold
-            )
-        )
     }
 }
 
@@ -192,7 +199,7 @@ private fun HeaderSection(user: UserDto?) {
         Text(
             text = user?.name ?: "Unknown member",
             style = MaterialTheme.typography.headlineSmall.copy(
-                color = HMColors.Dark.Text50,
+                color = HMColors.Dark.Text950,
                 fontWeight = FontWeight.Bold
             )
         )
@@ -201,7 +208,7 @@ private fun HeaderSection(user: UserDto?) {
         Text(
             text = role.uppercase(),
             style = MaterialTheme.typography.bodyMedium.copy(
-                color = HMColors.Dark.Text200
+                color = HMColors.Dark.Text950
             )
         )
 
@@ -209,7 +216,7 @@ private fun HeaderSection(user: UserDto?) {
         Text(
             text = "Member since —", // TODO: replace with real join date when backend supports it
             style = MaterialTheme.typography.bodySmall.copy(
-                color = HMColors.Dark.Text300
+                color = HMColors.Dark.Text950
             ),
             modifier = Modifier.padding(top = 4.dp)
         )
@@ -331,7 +338,6 @@ private fun EditUserSection(
     user: UserDto?,
     onUpdate: (name: String?, role: String?) -> Unit
 ) {
-    var name by remember { mutableStateOf(user?.name.orEmpty()) }
     var role by remember { mutableStateOf((user?.role ?: "MEMBER").uppercase()) }
     var expanded by remember { mutableStateOf(false) }
 
@@ -345,21 +351,14 @@ private fun EditUserSection(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Text(
-                "Edit user",
+                "Edit member role",
                 style = MaterialTheme.typography.titleMedium.copy(
                     color = HMColors.Dark.Text950,
                     fontWeight = FontWeight.SemiBold
                 )
             )
 
-            OutlinedTextField(
-                value = name,
-                onValueChange = { name = it },
-                label = { Text("Name") },
-                singleLine = true
-            )
-
-            // Simple role dropdown
+            // Role dropdown ONLY (no name field)
             ExposedDropdownMenuBox(
                 expanded = expanded,
                 onExpandedChange = { expanded = !expanded }
@@ -368,10 +367,24 @@ private fun EditUserSection(
                     value = role,
                     onValueChange = { },
                     readOnly = true,
-                    label = { Text("Role") },
+                    label = { Text("Role", color = HMColors.Dark.Text950) },
                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
-                    modifier = Modifier.menuAnchor()
+                    modifier = Modifier
+                        .menuAnchor()
+                        .fillMaxWidth(),
+                    colors = TextFieldDefaults.colors(
+                        focusedTextColor = HMColors.Dark.Text950,
+                        unfocusedTextColor = HMColors.Dark.Text950,
+                        disabledTextColor = HMColors.Dark.Text950,
+                        focusedContainerColor = Color.Transparent,
+                        unfocusedContainerColor = Color.Transparent,
+                        disabledContainerColor = Color.Transparent,
+                        focusedIndicatorColor = HMColors.Dark.Primary500,
+                        unfocusedIndicatorColor = HMColors.Dark.Text300,
+                        cursorColor = HMColors.Dark.Primary500
+                    )
                 )
+
                 val roles = listOf("PRESIDENT", "ADMIN", "MEMBER")
                 ExposedDropdownMenu(
                     expanded = expanded,
@@ -379,7 +392,12 @@ private fun EditUserSection(
                 ) {
                     roles.forEach { r ->
                         DropdownMenuItem(
-                            text = { Text(r) },
+                            text = {
+                                Text(
+                                    r,
+                                    color = HMColors.Dark.Text50
+                                )
+                            },
                             onClick = {
                                 role = r
                                 expanded = false
@@ -389,14 +407,12 @@ private fun EditUserSection(
                 }
             }
 
-            // later: switches for permissions (payments, GPAs, events, tasks)
-
             Spacer(Modifier.height(4.dp))
 
             Button(
                 onClick = {
                     onUpdate(
-                        name.ifBlank { null },
+                        null,
                         role
                     )
                 },
@@ -405,7 +421,7 @@ private fun EditUserSection(
                 ),
                 modifier = Modifier.align(Alignment.End)
             ) {
-                Text("Update", color = HMColors.Dark.Text50)
+                Text("Update role", color = HMColors.Dark.Text950)
             }
         }
     }
