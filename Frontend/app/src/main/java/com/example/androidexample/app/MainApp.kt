@@ -64,6 +64,9 @@ fun MainApp(userName: String = "there") {
     val navController = rememberNavController()
     val backStack by navController.currentBackStackEntryAsState()
     val currentRoute = backStack?.destination?.route ?: Route.Events.path
+    val hideNavBar =
+        currentRoute == Route.MemberDetail.path ||
+                currentRoute == Route.MemberTasks.path
     val context = LocalContext.current
     val navActions = remember { kotlinx.coroutines.flow.MutableSharedFlow<NavAction>(extraBufferCapacity = 1) }
 
@@ -251,7 +254,7 @@ fun MainApp(userName: String = "there") {
                     onOpenTasks = { id ->
                         navController.navigate(Route.MemberTasks.build(id))
                     },
-                    bottomNavPadding = navBarHeight
+                    bottomNavPadding = if (hideNavBar) 0.dp else navBarHeight
                 )
             }
 
@@ -267,40 +270,41 @@ fun MainApp(userName: String = "there") {
             }
 
         }
-
-        DynamicNavBar(
-            selected = currentRoute,
-            showMembersTab = showMembersTab,
-            onSelect = { route ->
-                if (route != currentRoute) {
-                    navController.navigate(route) {
-                        launchSingleTop = true
-                        popUpTo(Route.Events.path) { inclusive = false }
+        if (!hideNavBar) {
+            DynamicNavBar(
+                selected = currentRoute,
+                showMembersTab = showMembersTab,
+                onSelect = { route ->
+                    if (route != currentRoute) {
+                        navController.navigate(route) {
+                            launchSingleTop = true
+                            popUpTo(Route.Events.path) { inclusive = false }
+                        }
                     }
-                }
-            },
-            onAddClick = {
-                when (currentRoute) {
-                    Route.Events.path   -> navActions.tryEmit(NavAction.OpenEventCreate)
-                    Route.Messages.path -> { /* maybe open new chat */ }
-                    Route.Members.path  -> { /* maybe open invite flow */ }
-                    Route.Tasks.path    -> { /* add task */ }
-                }
-            },
-            onSearchClick = {
-                when (currentRoute) {
-                    Route.Events.path   -> navActions.tryEmit(NavAction.OpenEventSearch)
-                    Route.Messages.path -> { /* search chats */ }
-                    Route.Members.path  -> { /* search members */ }
-                }
-            },
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .zIndex(2f),
-            onHeightChanged = { navBarHeight = it },
-            canCreateEvents = canCreateEvents,
-            scrollCollapseTick = eventsScrollCollapseTick
-        )
+                },
+                onAddClick = {
+                    when (currentRoute) {
+                        Route.Events.path   -> navActions.tryEmit(NavAction.OpenEventCreate)
+                        Route.Messages.path -> { /* maybe open new chat */ }
+                        Route.Members.path  -> { /* maybe open invite flow */ }
+                        Route.Tasks.path    -> { /* add task */ }
+                    }
+                },
+                onSearchClick = {
+                    when (currentRoute) {
+                        Route.Events.path   -> navActions.tryEmit(NavAction.OpenEventSearch)
+                        Route.Messages.path -> { /* search chats */ }
+                        Route.Members.path  -> { /* search members */ }
+                    }
+                },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .zIndex(2f),
+                onHeightChanged = { navBarHeight = it },
+                canCreateEvents = canCreateEvents,
+                scrollCollapseTick = eventsScrollCollapseTick
+            )
+        }
     }
 }
 

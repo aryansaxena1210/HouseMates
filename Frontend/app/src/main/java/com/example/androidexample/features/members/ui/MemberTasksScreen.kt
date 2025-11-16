@@ -22,6 +22,8 @@ import com.example.androidexample.core.ui.theme.HMColors
 import com.example.androidexample.features.members.viewmodel.MemberTasksViewModel
 import com.example.androidexample.features.members.viewmodel.MemberTasksViewModelFactory
 import com.example.androidexample.features.tasks.ui.components.AdminTaskCard
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 
 @Composable
 fun MemberTasksScreen(
@@ -32,6 +34,8 @@ fun MemberTasksScreen(
         factory = MemberTasksViewModelFactory(memberId)
     )
     val ui = vm.state.value
+
+    var showCreateDialog by remember { mutableStateOf(false) }   // 👈 NEW
 
     Box(
         modifier = Modifier
@@ -90,9 +94,7 @@ fun MemberTasksScreen(
                         )
                         Spacer(Modifier.weight(1f))
                         Button(
-                            onClick = {
-                                // TODO: hook this to a create-task dialog for this member
-                            },
+                            onClick = { showCreateDialog = true },   // 👈 OPEN DIALOG
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = HMColors.Dark.Primary500
                             )
@@ -153,7 +155,80 @@ fun MemberTasksScreen(
                 }
             }
         }
+
+        // CREATE TASK DIALOG for this member
+        if (showCreateDialog) {
+            MemberCreateTaskDialog(
+                onDismiss = { showCreateDialog = false },
+                onCreate = { name, type, dueStr ->
+                    val dueDate = dueStr
+                        .takeIf { it.isNotBlank() }
+                        ?.let {
+                            runCatching {
+                                LocalDate.parse(it, DateTimeFormatter.ISO_LOCAL_DATE)
+                            }.getOrNull()
+                        }
+
+                    vm.createTaskForMember(
+                        taskName = name.ifBlank { "Untitled" },
+                        dueDate = dueDate,
+                        type = type.ifBlank { null }
+                    )
+
+                    showCreateDialog = false
+                }
+            )
+        }
     }
+}
+
+@Composable
+private fun MemberCreateTaskDialog(
+    onDismiss: () -> Unit,
+    onCreate: (taskName: String, type: String, dueDateISO: String) -> Unit
+) {
+    var name by remember { mutableStateOf("") }
+    var type by remember { mutableStateOf("") }
+    var due by remember { mutableStateOf("") } // ISO "YYYY-MM-DD"
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Create task for member") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text("Task name") },
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = type,
+                    onValueChange = { type = it },
+                    label = { Text("Type (optional)") },
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = due,
+                    onValueChange = { due = it },
+                    label = { Text("Due (YYYY-MM-DD, optional)") },
+                    singleLine = true
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                onCreate(name, type, due)
+            }) {
+                Text("Create")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        }
+    )
 }
 
 @Composable

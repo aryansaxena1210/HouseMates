@@ -14,6 +14,8 @@ import com.example.androidexample.features.user.dto.UserDto
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import com.example.androidexample.features.tasks.data.net.TaskCreateRequest
+import com.example.androidexample.features.user.UserSession
 
 data class MemberTasksState(
     val loading: Boolean = true,
@@ -87,6 +89,43 @@ class MemberTasksViewModel(
                 refresh()
             }.onFailure { t ->
                 state.value = state.value.copy(error = t.message)
+            }
+        }
+    }
+    fun createTaskForMember(
+        taskName: String,
+        dueDate: LocalDate?,
+        type: String?
+    ) {
+        viewModelScope.launch {
+            try {
+                val houseId = UserSession.houseId
+                    ?: error("houseId missing in UserSession")
+
+                // 1) Create task for THIS member
+                taskApi.create(
+                    TaskCreateRequest(
+                        taskName = taskName,
+                        dueDate  = dueDate?.format(dateFmt),
+                        type     = type,
+                        userId   = memberId,
+                        houseId  = houseId
+                    )
+                )
+
+                // 2) Refresh tasks for this member
+                val rawTasks = taskApi.getForUser(memberId)
+                val tasks = rawTasks.map(::dtoToModel)
+
+                state.value = state.value.copy(
+                    loading = false,
+                    tasks = tasks,
+                    error = null
+                )
+            } catch (t: Throwable) {
+                state.value = state.value.copy(
+                    error = t.message ?: "Failed to create task"
+                )
             }
         }
     }
