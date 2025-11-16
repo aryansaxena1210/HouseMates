@@ -15,9 +15,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.androidexample.core.ui.theme.HMColors
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 
 
 data class MemberUi(
@@ -32,37 +36,58 @@ fun MembersScreen(
     onEditTask: (memberId: Long) -> Unit,
     onEditRole: (memberId: Long) -> Unit,
     onEditPermissions: (memberId: Long) -> Unit,
-    onOpenMember: (memberId: Long) -> Unit
+    onOpenMember: (memberId: Long) -> Unit,
+    bottomNavPadding: Dp = 0.dp
 ) {
-    Column(
-        Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp)
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
     ) {
-        Text(
-            "House members",
-            style = MaterialTheme.typography.titleLarge.copy(
-                color = HMColors.Dark.Text950,
-                fontWeight = FontWeight.Bold
-            ),
-            modifier = Modifier.padding(bottom = 8.dp)
-        )
-
-        if (members.isEmpty()) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("No members yet", color = HMColors.Dark.Text900)
-            }
-        } else {
-            LazyColumn(
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                contentPadding = PaddingValues(bottom = 120.dp) // room under navbar
-            ) {
-                items(members, key = { it.id }) { m ->
-                    MemberCard(
-                        member = m,
-                        onOpen = { onOpenMember(m.id) },
-                        onEditTask = { onEditTask(m.id) },
-                        onEditRole = { onEditRole(m.id) },
-                        onEditPermissions = { onEditPermissions(m.id) }
+        // Gradient background
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            Color(0xFF1B0E37),   // lighter purple at top
+                            HMColors.Dark.Background    // fade to dark
+                        )
                     )
+                )
+        )
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(horizontal = 16.dp, vertical = 12.dp)
+        ) {
+            Text(
+                "House members",
+                style = MaterialTheme.typography.titleLarge.copy(
+                    color = HMColors.Dark.Text950,
+                    fontWeight = FontWeight.Bold
+                ),
+                modifier = Modifier.padding(bottom = 8.dp)
+            )
+
+            if (members.isEmpty()) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text("No members yet", color = HMColors.Dark.Text900)
+                }
+            } else {
+                LazyColumn(
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    contentPadding = PaddingValues(bottom = bottomNavPadding + 24.dp)
+                ) {
+                    items(members, key = { it.id }) { m ->
+                        MemberCard(
+                            member = m,
+                            onOpen = { onOpenMember(m.id) },
+                            onEditTask = { onEditTask(m.id) },
+                            onEditRole = { onEditRole(m.id) },
+                            onEditPermissions = { onEditPermissions(m.id) }
+                        )
+                    }
                 }
             }
         }
