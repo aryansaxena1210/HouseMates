@@ -197,7 +197,8 @@ fun MainApp(userName: String = "there") {
                                 },
                                 onOpenMember = { memberId ->
                                     navController.navigate(Route.MemberDetail.build(memberId))
-                                }
+                                },
+                                bottomNavPadding = navBarHeight
                             )
                         }
                     }
@@ -300,11 +301,12 @@ private fun DynamicNavBar(
     val isMiddle    = selected == middleRoute
     val isTasks     = selected == Route.Tasks.path
     val isEvents    = selected == Route.Events.path
+    val isMembers   = selected == Route.Members.path
 
+    val hasSearch  = isEvents || selected == Route.Messages.path || isMembers
 
-    val hasSearch  = selected == Route.Events.path || selected == Route.Messages.path
-    // Only privileged roles can create events, everyone else sees no "+" on Events
-    val hasAdd     = isMiddle ||
+    // Only privileged roles can create events; Members never shows "+"
+    val hasAdd     = (!isMembers && isMiddle) ||
             selected == Route.Messages.path ||
             (isEvents && canCreateEvents)
 
@@ -318,16 +320,16 @@ private fun DynamicNavBar(
 
     // Collapsible nav cluster
     var navExpanded by remember { mutableStateOf(isProfile || isMiddle) }
-    LaunchedEffect(selected, nonPrivEvents) {
-        navExpanded = if (nonPrivEvents) {
+    LaunchedEffect(selected, nonPrivEvents, isMembers) {
+        navExpanded = if (nonPrivEvents || isMembers) {
+            // For non-admin Events and Members we always show full tabs row
             true
         } else {
             isProfile || isMiddle
         }
     }
-    // Layout shares: 1/4 • 2/4 • 1/4 when collapsed; 3/4 • 1/4 when expanded
-    val useThreeSlot = hasSearch && !navExpanded && !nonPrivEvents
-
+    // Layout shares: 1/4 * 2/4 * 1/4 when collapsed; 3/4 * 1/4 when expanded
+    val useThreeSlot = hasSearch && !navExpanded && !nonPrivEvents && !isMembers
 
     val navWeightTarget    = when {
         isProfile -> 1f
@@ -343,7 +345,7 @@ private fun DynamicNavBar(
     val addW    by animateFloatAsState(addWeightTarget,    label = "addW")
 
     // Dynamic heights and circle size
-    val isTwoRowExpanded = hasSearch && navExpanded && !nonPrivEvents
+    val isTwoRowExpanded = hasSearch && navExpanded && !nonPrivEvents && !isMembers
 
     val rowHeight: Dp = when {
         isProfile -> BOTTOM_ROW_H
@@ -445,6 +447,36 @@ private fun DynamicNavBar(
                             Icon(
                                 imageVector = Icons.Filled.Search,
                                 contentDescription = "Search",
+                                tint = HMColors.Dark.Primary500
+                            )
+                        }
+                    } else if (isMembers) {
+                        // Members: one row = full tabs + circular search button
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(BOTTOM_ROW_H),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            NavPill(
+                                height = BOTTOM_ROW_H,
+                                selected = selected,
+                                expanded = true,              // always expanded tabs
+                                onSelect = onSelect,
+                                onToggleExpand = {},          // no collapse behavior on Members
+                                middleRoute = middleRoute,
+                                middleLabel = middleLabel,
+                                middleIcon = middleIcon
+                            )
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        GlassCircle(
+                            size = BOTTOM_ROW_H,
+                            onClick = onSearchClick
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Search,
+                                contentDescription = "Search members",
                                 tint = HMColors.Dark.Primary500
                             )
                         }
