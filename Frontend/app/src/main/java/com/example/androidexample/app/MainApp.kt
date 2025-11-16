@@ -74,6 +74,12 @@ fun MainApp(userName: String = "there") {
 
     val canCreateEvents = role == "ADMIN" || role == "OWNER" || role == "PRESIDENT"
 
+    var eventsScrollCollapseTick by remember { mutableStateOf(0) }
+
+    var pendingCollapseScroll by remember { mutableStateOf(0f) }
+
+    val collapseScrollThreshold = 300f
+
     Box(Modifier.fillMaxSize().background(HMColors.Dark.Background)) {
 
         NavHost(
@@ -92,9 +98,23 @@ fun MainApp(userName: String = "there") {
                         navController.navigate(Route.EventDetail.build(e.id))
                     },
                     navActions = navActions,
-                    bottomNavPadding = navBarHeight
+                    bottomNavPadding = navBarHeight,
+                    onScrollForNavBar = { direction ->
+                        if (direction > 0f) {
+                            pendingCollapseScroll += direction
+
+                            if (pendingCollapseScroll >= collapseScrollThreshold) {
+                                eventsScrollCollapseTick++
+                                pendingCollapseScroll = 0f   // reset after firing
+                            }
+                        } else if (direction < 0f) {
+                            // scrolling up: cancel any pending collapse
+                            pendingCollapseScroll = 0f
+                        }
+                    }
                 )
             }
+
             composable(Route.Messages.path) {
                 val userId: Long = UserSession.userId ?: 1L
                 var openCreate by remember { mutableStateOf(false) }
@@ -260,7 +280,7 @@ fun MainApp(userName: String = "there") {
             },
             onAddClick = {
                 when (currentRoute) {
-                    Route.Events.path -> navActions.tryEmit(NavAction.OpenEventCreate)
+                    Route.Events.path   -> navActions.tryEmit(NavAction.OpenEventCreate)
                     Route.Messages.path -> { /* maybe open new chat */ }
                     Route.Members.path  -> { /* maybe open invite flow */ }
                     Route.Tasks.path    -> { /* add task */ }
@@ -268,7 +288,7 @@ fun MainApp(userName: String = "there") {
             },
             onSearchClick = {
                 when (currentRoute) {
-                    Route.Events.path -> navActions.tryEmit(NavAction.OpenEventSearch)
+                    Route.Events.path   -> navActions.tryEmit(NavAction.OpenEventSearch)
                     Route.Messages.path -> { /* search chats */ }
                     Route.Members.path  -> { /* search members */ }
                 }
@@ -277,7 +297,8 @@ fun MainApp(userName: String = "there") {
                 .align(Alignment.BottomCenter)
                 .zIndex(2f),
             onHeightChanged = { navBarHeight = it },
-            canCreateEvents = canCreateEvents
+            canCreateEvents = canCreateEvents,
+            scrollCollapseTick = eventsScrollCollapseTick
         )
     }
 }
@@ -291,7 +312,8 @@ private fun DynamicNavBar(
     onSearchClick: () -> Unit,
     modifier: Modifier = Modifier,
     onHeightChanged: (Dp) -> Unit = {},
-    canCreateEvents: Boolean
+    canCreateEvents: Boolean,
+    scrollCollapseTick: Int = 0
 ) {
     val middleRoute = if (showMembersTab) Route.Members.path else Route.Tasks.path
     val middleLabel = if (showMembersTab) "Members" else "Tasks"
@@ -394,6 +416,15 @@ private fun DynamicNavBar(
     val totalHeight = barHeight + navBarInset + extraLift
 
     val gradientExtraHeight = 48.dp
+
+    var lastCollapseTick by remember { mutableStateOf(0) }
+
+    LaunchedEffect(scrollCollapseTick, isTwoRowExpanded) {
+        if (scrollCollapseTick > lastCollapseTick && isTwoRowExpanded) {
+            navExpanded = false
+            lastCollapseTick = scrollCollapseTick
+        }
+    }
 
     LaunchedEffect(totalHeight) {
         onHeightChanged(totalHeight)

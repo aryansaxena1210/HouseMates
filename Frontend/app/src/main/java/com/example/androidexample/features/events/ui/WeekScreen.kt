@@ -69,6 +69,7 @@ import androidx.compose.material3.Divider
 import kotlinx.coroutines.delay
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.snapshotFlow
 
 @OptIn(ExperimentalFoundationApi::class)
 
@@ -86,7 +87,8 @@ private fun DayTimelinePage(
     date: LocalDate,
     events: List<Event>,
     onEventClick: (Event) -> Unit,
-    bottomPadding: Dp = 0.dp
+    bottomPadding: Dp = 0.dp,
+    onScrollForNavBar: (Float) -> Unit
 ) {
     val allDay = remember(events) { events.filter(::isAllDay) }
     val timed  = remember(events) { events.filterNot(::isAllDay) }
@@ -95,6 +97,18 @@ private fun DayTimelinePage(
     val HOUR_HEIGHT = 64.dp
     val GUTTER_W = 56.dp
     val gridHeight = HOUR_HEIGHT * 24
+
+    LaunchedEffect(scrollState) {
+        var lastOffset = 0
+        snapshotFlow { scrollState.value }
+            .collect { offset ->
+                val delta = offset - lastOffset
+                if (kotlin.math.abs(delta) > 8) { // small threshold to avoid noise
+                    onScrollForNavBar(delta.toFloat()) // >0 = scrolling down
+                    lastOffset = offset
+                }
+            }
+    }
 
     // Live current time (updates every minute)
     var now by remember { mutableStateOf(LocalTime.now()) }
@@ -549,7 +563,8 @@ fun WeekScreen(
     vm: WeekViewModel = viewModel(),
     onEventClick: (Event) -> Unit = {},
     navActions: kotlinx.coroutines.flow.Flow<NavAction>? = null,
-    bottomNavPadding: Dp = 0.dp
+    bottomNavPadding: Dp = 0.dp,
+    onScrollForNavBar: (Float) -> Unit
 ) {
     var headerHeightDp by remember { mutableStateOf(0.dp) }
     val density = LocalDensity.current
@@ -643,7 +658,8 @@ fun WeekScreen(
                 date = date,
                 events = events,
                 onEventClick = onEventClick,
-                bottomPadding = bottomNavPadding
+                bottomPadding = bottomNavPadding,
+                onScrollForNavBar = onScrollForNavBar
             )
         }
 
