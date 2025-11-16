@@ -393,6 +393,8 @@ private fun DynamicNavBar(
     val extraLift = 12.dp
     val totalHeight = barHeight + navBarInset + extraLift
 
+    val gradientExtraHeight = 48.dp
+
     LaunchedEffect(totalHeight) {
         onHeightChanged(totalHeight)
     }
@@ -408,7 +410,7 @@ private fun DynamicNavBar(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .height(totalHeight)
+                .height(totalHeight + gradientExtraHeight)
                 .zIndex(0f)
                 .background(
                     Brush.verticalGradient(
@@ -461,7 +463,7 @@ private fun DynamicNavBar(
                         // ✅ FIX 2: TWO-ROW + 3-SLOT → bottom row
                         // uses the SAME "tabs + circle" layout
                         // as the other tabs+circle archetype.
-                        // (Used e.g. Events admin, Messages when expanded)
+                        // (Used e.g. Events admin, Chats when expanded)
                         // ─────────────────────────────────────────────
                         isThreeSlotDynamic && isTwoRowExpanded -> {
                             Row(
@@ -705,7 +707,7 @@ private fun NavPill(
         val (label, icon) = when (selected) {
             Route.Events.path   -> "Events"   to Icons.Filled.Event
             middleRoute         -> middleLabel to middleIcon
-            Route.Messages.path -> "Messages" to Icons.Filled.Message
+            Route.Messages.path -> "Chats" to Icons.Filled.Message
             else                -> "Profile"  to Icons.Filled.Person
         }
         GlassCircle(size = height, onClick = onToggleExpand) {
@@ -719,7 +721,7 @@ private fun NavPill(
         val items = listOf(
             Triple(Route.Events.path,   "Events",   Icons.Filled.Event),
             Triple(middleRoute,         middleLabel, middleIcon),
-            Triple(Route.Messages.path, "Messages", Icons.Filled.Message),
+            Triple(Route.Messages.path, "Chats", Icons.Filled.Message),
             Triple(Route.Profile.path,  "Profile",  Icons.Filled.Person),
         )
         Row(
