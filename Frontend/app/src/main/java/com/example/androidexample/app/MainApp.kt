@@ -42,6 +42,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.unit.Dp
 
 import androidx.lifecycle.viewmodel.compose.viewModel
+//import com.example.androidexample.core.notification.NotificationHelper
 import com.example.androidexample.features.chat.ui.ChatConversationScreen
 import com.example.androidexample.features.chat.viewmodel.ChatViewModel
 import com.example.androidexample.features.chat.model.ChatViewModelFactory
@@ -54,6 +55,7 @@ fun MainApp(userName: String = "there") {
     val backStack by navController.currentBackStackEntryAsState()
     val currentRoute = backStack?.destination?.route ?: Route.Events.path
     val context = LocalContext.current
+    //NotificationHelper.createNotificationChannel(context)
 
     Box(Modifier.fillMaxSize().background(HMColors.Dark.Background)) {
 
