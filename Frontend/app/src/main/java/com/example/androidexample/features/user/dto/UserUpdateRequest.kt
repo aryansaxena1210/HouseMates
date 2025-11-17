@@ -3,5 +3,5 @@ data class UserUpdateRequest(
     val name: String? = null,
     val email: String? = null,
     val role: String? = null,
-    val password_hash: String? = null
+    val password_hash: String? = null,
 )
