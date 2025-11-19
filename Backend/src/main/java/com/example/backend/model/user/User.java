@@ -1,5 +1,6 @@
 package com.example.backend.model.user;
 
+import com.example.backend.model.attachment.Attachment;
 import com.example.backend.model.channel.ChannelMembership;
 import com.example.backend.model.event.Event;
 import com.example.backend.model.message.Message;
@@ -64,6 +65,9 @@ public class User {
 
     @OneToOne
     UserPermission permissions;
+
+    @OneToOne
+    Attachment attachment;
 
     private UserRole role = UserRole.MEMBER;
 }

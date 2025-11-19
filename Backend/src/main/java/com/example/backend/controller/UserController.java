@@ -58,6 +58,10 @@ public class UserController {
                 ()-> new RuntimeException("House with " + request.getHouseId() + " Id does not exist") );
         newUser.setHouse(house);
 
+        if (request.getAttachment()!=null) {
+            newUser.setAttachment(request.getAttachment());
+        }
+
         //user permissions
         UserPermission permission;
         if(house.getUsers().isEmpty()) {
@@ -104,6 +108,9 @@ public class UserController {
         }
         if (request.getRole() != null) {
             user.setRole(request.getRole());
+        }
+        if (request.getAttachment() != null) {
+            user.setAttachment(request.getAttachment());
         }
 
         return userRepository.save(user);
