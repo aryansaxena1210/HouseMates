@@ -3,6 +3,7 @@ import com.example.backend.model.event.Event;
 import com.example.backend.model.task.Task;
 import com.example.backend.model.user.User;
 import com.fasterxml.jackson.annotation.JsonBackReference;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -25,16 +26,17 @@ public class House {
     private Boolean greek;
 
     @OneToMany(mappedBy = "house",cascade = CascadeType.ALL)
-    @JsonManagedReference("user-house")
+//    @JsonManagedReference("user-house")
+    @JsonIgnore
     private List<User> users = new ArrayList<>();
 
     @OneToMany(mappedBy = "house",cascade = CascadeType.ALL)
-    @JsonManagedReference("house-events")
-    @ToString.Exclude
+//    @JsonManagedReference("house-events")
+    @JsonIgnore
     private List<Event> events = new ArrayList<>();
 
     @OneToMany(mappedBy = "house",cascade = CascadeType.ALL)
-    @JsonManagedReference("house-task")
-    @ToString.Exclude
+//    @JsonManagedReference("house-task")
+    @JsonIgnore
     private List<Task> tasks = new ArrayList<>();
 }

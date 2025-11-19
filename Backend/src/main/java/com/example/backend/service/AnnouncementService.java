@@ -1,12 +1,13 @@
 package com.example.backend.service;
 
 import com.example.backend.model.announcement.Announcement;
+import com.example.backend.model.attachment.Attachment;
 import com.example.backend.model.user.User;
 import com.example.backend.repository.AnnouncementRepository;
+import com.example.backend.repository.AttachmentRepository;
 import com.example.backend.repository.UserRepository;
 import com.example.backend.websocket.AnnouncementSocket;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import jakarta.websocket.Session;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -18,32 +19,31 @@ import java.util.*;
 @Service
 public class AnnouncementService {
 
-    private static AnnouncementRepository announcementRepository;
-    private final UserRepository userRepository; // You'll need this
+    private final AnnouncementRepository announcementRepository;
+    private final UserRepository userRepository;
+    private final AttachmentRepository attachmentRepository;
 
     @Autowired
     public AnnouncementService(AnnouncementRepository announcementRepository,
-                               UserRepository userRepository) {
-        AnnouncementService.announcementRepository = announcementRepository;
+                               UserRepository userRepository,
+                               AttachmentRepository attachmentRepository) {
+        this.announcementRepository = announcementRepository;
         this.userRepository = userRepository;
+        this.attachmentRepository = attachmentRepository;
     }
 
-
-
     /**
-     * Broadcasts a message to all connected users in a house
+     * Broadcasts a message to all connected users in a house.
      */
     private void broadcastToHouse(String houseId, String message) throws IOException {
         Set<Session> sessions = AnnouncementSocket.houseSessions.get(houseId);
         if (sessions != null) {
-            // Create a copy to avoid ConcurrentModificationException
             Set<Session> sessionsCopy = new HashSet<>(sessions);
             for (Session session : sessionsCopy) {
                 if (session.isOpen()) {
                     try {
                         session.getBasicRemote().sendText(message);
                     } catch (IOException e) {
-                        // If sending fails, remove the session
                         sessions.remove(session);
                     }
                 }
@@ -52,12 +52,11 @@ public class AnnouncementService {
     }
 
     /**
-     * Formats announcement as JSON for frontend
+     * Formats announcement as JSON for frontend (includes attachments as metadata only).
      */
     private String formatAnnouncementForBroadcast(Announcement announcement) {
         try {
             ObjectMapper mapper = new ObjectMapper();
-//            mapper.registerModule(new JavaTimeModule());
 
             Map<String, Object> response = new HashMap<>();
             response.put("id", announcement.getId());
@@ -67,54 +66,67 @@ public class AnnouncementService {
             response.put("timestamp", announcement.getTimestamp().toString());
             response.put("houseId", announcement.getHouseId());
 
+            if (announcement.getAttachments() != null && !announcement.getAttachments().isEmpty()) {
+                List<Map<String, Object>> attachments = new ArrayList<>();
+                for (Attachment a : announcement.getAttachments()) {
+                    Map<String, Object> attachData = new HashMap<>();
+                    attachData.put("id", a.getId());
+                    attachData.put("fileName", a.getFileName());
+                    attachData.put("fileType", a.getFileType());
+                    attachData.put("downloadUrl", "/attachments/" + a.getId());
+                    attachments.add(attachData);
+                }
+                response.put("attachments", attachments);
+            }
+
             return mapper.writeValueAsString(response);
         } catch (Exception e) {
             throw new RuntimeException("Failed to format announcement", e);
         }
     }
 
-
     /**
-     * Creates an announcement and broadcasts it to all users in the house
+     * Creates an announcement with optional attachments and broadcasts it.
      */
-    public Announcement createAndBroadcastAnnouncement(String message, Long houseId, Long userId) throws IOException {
-        // 1. Fetch the user (sender)
+    public Announcement createAndBroadcastAnnouncement(String message, Long houseId, Long userId, List<Long> attachmentIds) throws IOException {
+        // 1. Fetch sender
         User sender = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-        // TODO 2. Validate that user belongs to this house
-//         if (!sender.getHouseId().equals(houseId)) {
-//             throw new UnauthorizedException("User doesn't belong to this house");
-//         }
-
-        // 3. Create and save the announcement
+        // 2. Create announcement
         Announcement announcement = new Announcement();
         announcement.setMessage(message);
         announcement.setHouseId(houseId);
         announcement.setSender(sender);
         announcement.setTimestamp(LocalDateTime.now());
 
+        // 3. Add attachments if any
+        if (attachmentIds != null && !attachmentIds.isEmpty()) {
+            List<Attachment> attachments = attachmentRepository.findAllById(attachmentIds);
+            announcement.setAttachments(attachments);
+        }
+
+        // 4. Save announcement
         announcement = announcementRepository.save(announcement);
 
-        // 4. Format the announcement for broadcasting
+        // 5. Broadcast to all clients
         String broadcastMessage = formatAnnouncementForBroadcast(announcement);
-
-        // 5. Broadcast to all users in the house
         broadcastToHouse(String.valueOf(houseId), broadcastMessage);
 
         return announcement;
     }
 
-
-
     /**
-     * Get all announcements for a house (for history)
+     * Get all announcements for a house (history).
      */
     public List<Announcement> getAnnouncementsByHouse(Long houseId) {
         return announcementRepository.findByHouseIdOrderByTimestampDesc(houseId);
     }
 
-    public void deleteAnnouncement(Long id){
+    /**
+     * Delete announcement.
+     */
+    public void deleteAnnouncement(Long id) {
         announcementRepository.removeAnnouncementsById(id);
     }
 }
