@@ -85,7 +85,7 @@ public class UserController {
 
 
     @PutMapping("/{id}")
-    public User updateUser(@PathVariable Long id, @RequestBody UserSignupRequest request) {
+    public User updateUser(@PathVariable Long id, @RequestBody UserUpdateRequest request) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
@@ -101,6 +101,9 @@ public class UserController {
         }
         if (request.getPasswordHash() != null) {
             user.setPasswordHash(request.getPasswordHash());
+        }
+        if (request.getRole() != null) {
+            user.setRole(request.getRole());
         }
 
         return userRepository.save(user);
