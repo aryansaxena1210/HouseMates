@@ -1,4 +1,3 @@
-
 stages:
   - androidbuild
   - androidtest
@@ -36,4 +35,3 @@ android-test:
       -  shagun_CICD
     changes:
       - Frontend/**/*
-# trigger
