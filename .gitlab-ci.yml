@@ -14,7 +14,7 @@ android-build:
   - cd Frontend
   -  ./gradlew build
   only:
-    ref:
+    refs:
       - shagun_CICD
     changes:
       - Frontend/**/*
