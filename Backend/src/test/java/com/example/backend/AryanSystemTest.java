@@ -1,6 +1,7 @@
 package com.example.backend;
 
 import com.example.backend.controller.HouseController;
+import com.example.backend.controller.UserController;
 import com.example.backend.model.house.House;
 import com.example.backend.model.house.HouseCreateRequest;
 import com.example.backend.model.user.Role;
@@ -15,6 +16,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -111,6 +113,9 @@ public class AryanSystemTest {
     }
 
 
+    @InjectMocks
+    private UserController userController;
+
     @Test
     void createHouse_failsWhenAddressAlreadyExists() {
         // Arrange
@@ -136,5 +141,34 @@ public class AryanSystemTest {
 
         // And: ensure save() was NEVER called
         verify(houseRepository, never()).save(any());
+    }
+
+
+    @Test
+    void deleteUser_ownerIsOnlyUser_deletesSuccessfully() {
+        Long ownerId = 1L;
+
+        // Mock owner
+        User owner = new User();
+        owner.setId(ownerId);
+        owner.setRole(Role.OWNER);
+
+        // Mock house with only this owner
+        House house = new House();
+        house.setUsers(List.of(owner)); // only one user
+        owner.setHouse(house);
+
+        // Mock repository behavior
+        when(userRepository.existsById(ownerId)).thenReturn(true);
+        when(userRepository.findById(ownerId)).thenReturn(Optional.of(owner));
+
+        // Act
+        String result = userController.deleteUser(ownerId);
+
+        // Assert
+        assertEquals("User deleted successfully", result);
+
+        // Ensure delete was called
+        verify(userRepository).deleteById(ownerId);
     }
 }
