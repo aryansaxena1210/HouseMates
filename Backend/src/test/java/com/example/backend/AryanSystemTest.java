@@ -110,4 +110,31 @@ public class AryanSystemTest {
         verify(houseRepository, never()).save(any());
     }
 
+
+    @Test
+    void createHouse_failsWhenAddressAlreadyExists() {
+        // Arrange
+        HouseCreateRequest request = new HouseCreateRequest();
+        request.setAddress("123 A St");
+        request.setName("Alpha House");
+        request.setGreek(true);
+
+        // Simulate existing house with same address
+        House existing = new House();
+        existing.setId(10L);
+        existing.setAddress("123 A St");
+
+        when(houseRepository.findByAddress("123 A St"))
+                .thenReturn(Optional.of(existing));
+
+        // Act + Assert
+        RuntimeException ex = assertThrows(RuntimeException.class, () ->
+                houseController.createHouse(request)
+        );
+
+        assertTrue(ex.getMessage().contains("same address"));
+
+        // And: ensure save() was NEVER called
+        verify(houseRepository, never()).save(any());
+    }
 }
