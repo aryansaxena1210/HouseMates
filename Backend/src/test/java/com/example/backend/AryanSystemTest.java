@@ -171,4 +171,40 @@ public class AryanSystemTest {
         // Ensure delete was called
         verify(userRepository).deleteById(ownerId);
     }
+
+
+    @Test
+    void deleteUser_ownerHasOtherUsers_throwsException() {
+        Long ownerId = 1L;
+
+        // Mock owner
+        User owner = new User();
+        owner.setId(ownerId);
+        owner.setRole(Role.OWNER);
+
+        // Mock another user
+        User otherUser = new User();
+        otherUser.setId(2L);
+        otherUser.setRole(Role.MEMBER);
+
+        // Mock house with 2 users
+        House house = new House();
+        house.setUsers(List.of(owner, otherUser));
+        owner.setHouse(house);
+
+        // Mock repository behavior
+        when(userRepository.existsById(ownerId)).thenReturn(true);
+        when(userRepository.findById(ownerId)).thenReturn(Optional.of(owner));
+
+        // Act + Assert
+        RuntimeException ex = assertThrows(RuntimeException.class, () ->
+                userController.deleteUser(ownerId)
+        );
+
+        assertTrue(ex.getMessage().contains("Owner cannot exit the house"));
+
+        // Ensure delete was NOT called
+        verify(userRepository, never()).deleteById(any());
+    }
+
 }
