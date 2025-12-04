@@ -587,8 +587,10 @@ fun WeekScreen(
     }
 
     LaunchedEffect(pagerState.currentPage) {
-        if (pagerState.currentPage in vm.dailyData.indices) {
-            vm.onDailyPageChanged(vm.dailyData[pagerState.currentPage])
+        val page = pagerState.currentPage
+        if (page in vm.dailyData.indices) {
+            val date = vm.dailyData[page]
+            vm.onDailyPageChanged(date)
         }
     }
     LaunchedEffect(vm.dailyData, vm.selectedDate) {

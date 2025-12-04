@@ -97,8 +97,10 @@ class WeekViewModel(
     }
 
     fun onDailyPageChanged(visibleDate: LocalDate) {
+        // User swiped to a new visible date
         selectedDate = visibleDate
         headerDisplayDate = visibleDate
+        // Rebuild a small window centered on this date
         dailyData = generateDailyWindow(visibleDate)
     }
 
