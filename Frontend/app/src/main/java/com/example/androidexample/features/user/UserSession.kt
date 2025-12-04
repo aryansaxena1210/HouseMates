@@ -14,3 +14,4 @@ object UserSession {
     @JvmStatic fun setRoleString(value: String?) { role.value = value }
     @JvmStatic fun getRoleString(): String? = role.value
 }
+
