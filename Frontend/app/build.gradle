@@ -119,4 +119,7 @@ dependencies {
 
     androidTestImplementation 'androidx.test.espresso:espresso-contrib:3.5.1'
 
+    // Haze for Jetpack Compose
+    implementation "dev.chrisbanes.haze:haze-jetpack-compose:0.4.1"
+
 }
