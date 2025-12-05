@@ -13,6 +13,7 @@
     <color name="black">#000000</color>
     <color name="white">#FFFFFF</color>
 
+    <!-- Add color for theme of the app -->
     <color name="green_500">#2E7D32</color>
     <color name="green_light">#66BB6A</color>
 </resources>

@@ -629,6 +629,7 @@ fun WeekScreen(
                 when (act) {
                     is NavAction.OpenEventCreate -> showCreate = true
                     is NavAction.OpenEventSearch -> showSearch = true
+                    is NavAction.OpenMemberSearch -> Unit
                 }
             }
         }
