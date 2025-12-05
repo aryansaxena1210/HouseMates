@@ -122,6 +122,18 @@ public class UserController {
         if (!userRepository.existsById(id)) {
             throw new RuntimeException("User not found");
         }
+
+        //owner cannot exit house if there are more people in the house
+        if(userRepository.findById(id).isPresent()){
+            User user = userRepository.findById(id).get();
+            if (user.getRole() == Role.OWNER){
+                if (user.getHouse().getUsers().size()>1){
+                    //there is another user other than the owner still in the house
+                    throw new RuntimeException("Owner cannot exit the house if there are other people still in the house." +
+                            " Please give someone else owner permission if you still want to leave");
+                }
+            }
+        }
         userRepository.deleteById(id);
         return "User deleted successfully";
     }

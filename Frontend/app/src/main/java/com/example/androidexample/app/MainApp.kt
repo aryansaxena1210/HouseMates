@@ -42,10 +42,10 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.unit.Dp
 
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.androidexample.features.chat.ui.ChannelScreen
+//import com.example.androidexample.core.notification.NotificationHelper
 import com.example.androidexample.features.chat.ui.ChatConversationScreen
 import com.example.androidexample.features.chat.viewmodel.ChatViewModel
-import androidx.compose.ui.unit.dp
+import com.example.androidexample.features.chat.model.ChatViewModelFactory
 import com.example.androidexample.features.user.UserSession
 
 
@@ -55,6 +55,7 @@ fun MainApp(userName: String = "there") {
     val backStack by navController.currentBackStackEntryAsState()
     val currentRoute = backStack?.destination?.route ?: Route.Events.path
     val context = LocalContext.current
+    //NotificationHelper.createNotificationChannel(context)
 
     Box(Modifier.fillMaxSize().background(HMColors.Dark.Background)) {
 
@@ -73,36 +74,35 @@ fun MainApp(userName: String = "there") {
             }
 
             composable(Route.Messages.path) {
+                val userId: Long = UserSession.userId ?: 1L
+                var openCreate by remember { mutableStateOf(false) }
 
                 ChatScreen(
-                    userName = userName,
-                    onChatClick = { chatName ->
-                        navController.navigate("subchat/$chatName")
-                    }
+                    userId = userId,
+                    onChatClick = { channelId, channelName ->
+                        navController.navigate("subchat/$channelId/$channelName")
+                    },
+                    onRequestCreate = { openCreate = true }
                 )
             }
 
 
-
-            composable("channel") {
-                ChannelScreen(
-                    onBack = { navController.popBackStack() }
-                )
-            }
             composable(
-                "subchat/{chatName}",
-                arguments = listOf(navArgument("chatName") { type = NavType.StringType })
-            ) { backStackEntry ->
-                val chatName = backStackEntry.arguments?.getString("chatName") ?: "Announcements"
-                val chatViewModel: ChatViewModel = viewModel(backStackEntry) // pass the NavBackStackEntry
-                ChatConversationScreen(
-                    userName = userName,
-                    chatName = chatName,
-                    viewModel = chatViewModel
+                "subchat/{channelId}/{channelName}",
+                arguments = listOf(
+                    navArgument("channelId") { type = NavType.LongType },
+                    navArgument("channelName") { type = NavType.StringType }
                 )
+            ) { backStackEntry ->
+                val channelId = backStackEntry.arguments?.getLong("channelId") ?: 1L
+                val channelName = backStackEntry.arguments?.getString("channelName") ?: "Announcements"
+                val currentUserId: Long = com.example.androidexample.features.user.UserSession.userId ?: 1L
+                val chatViewModel: ChatViewModel = viewModel(factory = com.example.androidexample.features.chat.model.ChatViewModelFactory(currentUserId))
+                ChatConversationScreen(currentUserId = currentUserId, channelId = channelId, viewModel = chatViewModel)
             }
 
 
+            //com.example.androidexample.features.user.UserSession.userId ?:
 
             composable(Route.Profile.path) {
                 ProfileScreen(
