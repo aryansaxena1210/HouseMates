@@ -5,6 +5,7 @@ import com.example.backend.model.channel.ChannelMembership;
 import com.example.backend.model.event.Event;
 import com.example.backend.model.message.Message;
 import com.example.backend.model.house.House;
+import com.example.backend.model.payment.Payment;
 import com.example.backend.model.task.Task;
 import com.example.backend.model.user_permission.UserPermission;
 import com.fasterxml.jackson.annotation.JsonBackReference;
@@ -63,6 +64,10 @@ public class User {
 
     public void addMessage(Message m) {messages.add(m); m.setUser(this);}
     public void removeMessage(Message m) {messages.add(m); m.setUser(null);}
+
+    @OneToMany
+    @JsonBackReference("user-payment")
+    List<Payment> payments;
 
     @OneToOne
     UserPermission permissions;
