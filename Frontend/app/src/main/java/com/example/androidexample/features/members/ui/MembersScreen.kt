@@ -4,24 +4,26 @@ package com.example.androidexample.features.members.ui
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.androidexample.core.ui.theme.HMColors
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.ui.unit.dp
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
+import com.example.androidexample.app.NavAction
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.collectLatest
 
 
 data class MemberUi(
@@ -30,6 +32,7 @@ data class MemberUi(
     val roles: List<String>,
     val email: String? = null
 )
+
 @Composable
 fun MembersScreen(
     members: List<MemberUi>,
@@ -37,8 +40,43 @@ fun MembersScreen(
     onEditRole: (memberId: Long) -> Unit,
     onEditPermissions: (memberId: Long) -> Unit,
     onOpenMember: (memberId: Long) -> Unit,
-    bottomNavPadding: Dp = 0.dp
+    bottomNavPadding: Dp = 0.dp,
+    navActions: SharedFlow<NavAction>,
+    onScrollForNavBar: (Float) -> Unit
 ) {
+    val listState = rememberLazyListState()
+
+    var searchQuery by remember { mutableStateOf("") }
+    var showSearch by remember { mutableStateOf(false) }
+
+    // React to nav bar search action (circle / pill click)
+    LaunchedEffect(navActions) {
+        navActions
+            .filterIsInstance<NavAction.OpenMemberSearch>()
+            .collectLatest {
+                showSearch = true
+            }
+    }
+
+    // Report scroll direction to nav bar so it can collapse Members tabs
+    LaunchedEffect(listState) {
+        var lastIndex = 0
+        var lastOffset = 0
+        snapshotFlow { listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset }
+            .collect { (index, offset) ->
+                val delta = ((index - lastIndex) * 1000 + (offset - lastOffset)).toFloat()
+                if (delta != 0f) {
+                    onScrollForNavBar(delta)
+                }
+                lastIndex = index
+                lastOffset = offset
+            }
+    }
+
+    val filteredMembers by remember(members, searchQuery) {
+        mutableStateOf(filterMembers(members, searchQuery))
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -50,12 +88,13 @@ fun MembersScreen(
                 .background(
                     Brush.verticalGradient(
                         colors = listOf(
-                            Color(0xFF1B0E37),   // lighter purple at top
+                            Color(0xFF1B0E37),          // lighter purple at top
                             HMColors.Dark.Background    // fade to dark
                         )
                     )
                 )
         )
+
         Column(
             Modifier
                 .fillMaxSize()
@@ -70,16 +109,63 @@ fun MembersScreen(
                 modifier = Modifier.padding(bottom = 8.dp)
             )
 
-            if (members.isEmpty()) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("No members yet", color = HMColors.Dark.Text900)
+            if (showSearch) {
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 10.dp),
+                    placeholder = {
+                        Text(
+                            "Search members…",
+                            color = HMColors.Dark.Text900
+                        )
+                    },
+                    singleLine = true,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = HMColors.Dark.Primary500,
+                        unfocusedBorderColor = HMColors.Dark.Bg200,
+                        cursorColor = HMColors.Dark.Primary500,
+                        focusedTextColor = HMColors.Dark.Text950,
+                        unfocusedTextColor = HMColors.Dark.Text950,
+                        focusedPlaceholderColor = HMColors.Dark.Text900,
+                        unfocusedPlaceholderColor = HMColors.Dark.Text900
+                    ),
+                    trailingIcon = {
+                        if (searchQuery.isNotBlank()) {
+                            TextButton(onClick = { searchQuery = "" }) {
+                                Text("Clear", color = HMColors.Dark.Text900)
+                            }
+                        } else {
+                            Icon(
+                                imageVector = Icons.Filled.Person,
+                                contentDescription = null,
+                                tint = HMColors.Dark.Text900
+                            )
+                        }
+                    }
+                )
+            } else {
+                Spacer(Modifier.height(6.dp))
+            }
+
+            if (filteredMembers.isEmpty()) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .padding(bottom = bottomNavPadding),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("No members found", color = HMColors.Dark.Text900)
                 }
             } else {
                 LazyColumn(
+                    state = listState,
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     contentPadding = PaddingValues(bottom = bottomNavPadding + 24.dp)
                 ) {
-                    items(members, key = { it.id }) { m ->
+                    items(filteredMembers, key = { it.id }) { m ->
                         MemberCard(
                             member = m,
                             onOpen = { onOpenMember(m.id) },
@@ -91,6 +177,16 @@ fun MembersScreen(
                 }
             }
         }
+    }
+}
+
+private fun filterMembers(members: List<MemberUi>, query: String): List<MemberUi> {
+    val q = query.trim().lowercase()
+    if (q.isEmpty()) return members
+    return members.filter { m ->
+        m.name.lowercase().contains(q) ||
+                (m.email?.lowercase()?.contains(q) == true) ||
+                m.roles.any { it.lowercase().contains(q) }
     }
 }
 
