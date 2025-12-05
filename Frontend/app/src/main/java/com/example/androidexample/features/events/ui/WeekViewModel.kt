@@ -97,12 +97,22 @@ class WeekViewModel(
     fun getEventsForDay(date: LocalDate): List<Event> =
         allEvents.filter { it.date == date }
     fun onDayPressed(date: LocalDate) {
+        // Simple: "select this day and recenter window"
         lastChangeSource = DateChangeSource.HEADER
         selectedDate = date
-        dailyData = generateDailyWindow(date)
         headerDisplayDate = date
+        dailyData = generateDailyWindow(date)
     }
+    fun onHeaderDayClicked(date: LocalDate, recenterWindow: Boolean) {
+        lastChangeSource = DateChangeSource.HEADER
+        selectedDate = date
+        headerDisplayDate = date
 
+        if (recenterWindow) {
+            // Only rebuild the 9-day window when we’re jumping far
+            dailyData = generateDailyWindow(date)
+        }
+    }
     fun onDailyPageChanged(visibleDate: LocalDate) {
         lastChangeSource = DateChangeSource.PAGER
         selectedDate = visibleDate
