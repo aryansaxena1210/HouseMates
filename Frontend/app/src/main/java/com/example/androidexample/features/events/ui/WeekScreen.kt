@@ -574,6 +574,8 @@ fun WeekScreen(
     val pagerState = rememberPagerState(initialPage = initialIndex, pageCount = { pageCount })
     var showCreate by remember { mutableStateOf(false) }
     var showSearch by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    var suppressNextPageChange by remember { mutableStateOf(false) }
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
@@ -587,26 +589,37 @@ fun WeekScreen(
     }
 
     LaunchedEffect(pagerState.currentPage) {
-        if (pagerState.currentPage in vm.dailyData.indices) {
+        if (pagerState.currentPage !in vm.dailyData.indices) return@LaunchedEffect
+
+        if (suppressNextPageChange) {
+            // Page change was triggered programmatically (header / week)
+            suppressNextPageChange = false
+        } else {
+            // Normal user swipe
             vm.onDailyPageChanged(vm.dailyData[pagerState.currentPage])
         }
     }
+
     LaunchedEffect(vm.dailyData, vm.selectedDate, vm.lastChangeSource) {
         val idx = vm.dailyData.indexOf(vm.selectedDate)
         if (idx < 0) return@LaunchedEffect
 
         when (vm.lastChangeSource) {
             DateChangeSource.PAGER -> {
-                // User swiped horizontally → keep smooth 1-day animation
+                // User swiped → recenter pager so selectedDate is at idx
                 if (idx != pagerState.currentPage) {
                     pagerState.animateScrollToPage(idx)
                 }
             }
-            DateChangeSource.HEADER,
             DateChangeSource.WEEK -> {
-                // Header / month grid / week scroll → snap directly,
-                // so we don't get the half-slide / snap-back fighting
-                pagerState.scrollToPage(idx)
+                // Week scroller moved → snap pager to the selected day
+                if (idx != pagerState.currentPage) {
+                    suppressNextPageChange = true
+                    pagerState.scrollToPage(idx)
+                }
+            }
+            DateChangeSource.HEADER -> {
+                // Header taps handle their own animation, so do nothing here
             }
         }
     }
@@ -634,7 +647,47 @@ fun WeekScreen(
             isExpanded = vm.headerExpanded,
             onToggle = { vm.toggleHeader() },
             onSelectDay = { day ->
-                vm.onDayPressed(day)
+                val currentPage = pagerState.currentPage
+                val currentDate = vm.dailyData.getOrNull(currentPage) ?: vm.selectedDate
+
+                // 1) If we tap the same day we’re already on: just update selection + close
+                if (day == currentDate) {
+                    vm.onHeaderDayClicked(day, recenterWindow = false)
+                    vm.collapseHeader()
+                    return@CollapsibleCalendarHeader
+                }
+
+                // 2) Is the tapped day already inside the current 9-day buffer?
+                val inWindowIndex = vm.dailyData.indexOf(day)
+
+                if (inWindowIndex != -1) {
+                    // Day is already part of this buffer → jump directly to its page
+                    if (inWindowIndex == currentPage) {
+                        // Already on that page: just mark selected
+                        vm.onHeaderDayClicked(day, recenterWindow = false)
+                    } else {
+                        vm.onHeaderDayClicked(day, recenterWindow = false)
+                        scope.launch {
+                            suppressNextPageChange = true
+                            pagerState.animateScrollToPage(inWindowIndex)
+                        }
+                    }
+                } else {
+                    // 3) Tapped day is OUTSIDE the 9-day buffer:
+                    //    recenter the buffer around that day and snap pager to it.
+                    vm.onHeaderDayClicked(day, recenterWindow = true)
+
+                    // After recentering, the selected day will be inside the new buffer
+                    val newIndex = vm.dailyData.indexOf(vm.selectedDate).let { idx ->
+                        if (idx >= 0) idx else pagerState.currentPage
+                    }
+
+                    scope.launch {
+                        suppressNextPageChange = true
+                        pagerState.scrollToPage(newIndex)
+                    }
+                }
+
                 vm.collapseHeader()
             },
             onMonthChanged = { newMonthDate ->
