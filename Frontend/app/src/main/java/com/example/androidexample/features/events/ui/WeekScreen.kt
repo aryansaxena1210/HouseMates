@@ -70,7 +70,8 @@ import kotlinx.coroutines.delay
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.snapshotFlow
-
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 @OptIn(ExperimentalFoundationApi::class)
 
 private const val MINUTES_IN_DAY = 24 * 60
@@ -574,7 +575,6 @@ fun WeekScreen(
     var showCreate by remember { mutableStateOf(false) }
     var showSearch by remember { mutableStateOf(false) }
 
-
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val obs = LifecycleEventObserver { _, event ->
@@ -587,16 +587,27 @@ fun WeekScreen(
     }
 
     LaunchedEffect(pagerState.currentPage) {
-        val page = pagerState.currentPage
-        if (page in vm.dailyData.indices) {
-            val date = vm.dailyData[page]
-            vm.onDailyPageChanged(date)
+        if (pagerState.currentPage in vm.dailyData.indices) {
+            vm.onDailyPageChanged(vm.dailyData[pagerState.currentPage])
         }
     }
-    LaunchedEffect(vm.dailyData, vm.selectedDate) {
+    LaunchedEffect(vm.dailyData, vm.selectedDate, vm.lastChangeSource) {
         val idx = vm.dailyData.indexOf(vm.selectedDate)
-        if (idx >= 0 && idx != pagerState.currentPage) {
-            pagerState.animateScrollToPage(idx)
+        if (idx < 0) return@LaunchedEffect
+
+        when (vm.lastChangeSource) {
+            DateChangeSource.PAGER -> {
+                // User swiped horizontally → keep smooth 1-day animation
+                if (idx != pagerState.currentPage) {
+                    pagerState.animateScrollToPage(idx)
+                }
+            }
+            DateChangeSource.HEADER,
+            DateChangeSource.WEEK -> {
+                // Header / month grid / week scroll → snap directly,
+                // so we don't get the half-slide / snap-back fighting
+                pagerState.scrollToPage(idx)
+            }
         }
     }
     LaunchedEffect(navActions) {
@@ -833,80 +844,6 @@ private fun MonthPagerGrid(
 }
 
 @Composable
-private fun WeekHeader(
-    monthLabel: String,
-    selectedDate: LocalDate,
-    weeks: List<WeekListItem>,
-    onMonthYearClick: () -> Unit,
-    onSearch: () -> Unit,
-    onAdd: () -> Unit,
-    onDayClick: (LocalDate) -> Unit,
-    onVisibleWeekChange: (LocalDate) -> Unit,
-    loadMoreBefore: () -> Unit,
-    loadMoreAfter: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier
-            .fillMaxWidth()
-            .background(HMColors.Dark.Bg100)
-    ) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(
-                text = monthLabel,
-                style = MaterialTheme.typography.headlineSmall.copy(
-                    color = HMColors.Dark.Text950,
-                    fontWeight = FontWeight.Bold
-                ),
-                modifier = Modifier.clickable { onMonthYearClick() }
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Icon(
-                    imageVector = Icons.Filled.Search,
-                    contentDescription = "Search",
-                    tint = HMColors.Dark.Text900,
-                    modifier = Modifier.clickable { onSearch() }
-                )
-                Icon(
-                    imageVector = Icons.Filled.Add,
-                    contentDescription = "Add",
-                    tint = HMColors.Dark.Text900,
-                    modifier = Modifier.clickable { onAdd() }
-                )
-            }
-        }
-
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.SpaceAround
-        ) {
-            listOf("S","M","T","W","T","F","S").forEach {
-                Text(it, style = MaterialTheme.typography.labelLarge.copy(color = HMColors.Dark.Text900))
-            }
-        }
-
-        WeekSelector(
-            weeks = weeks,
-            selectedDate = selectedDate,
-            onDayClick = onDayClick,
-            onVisibleWeekChange = onVisibleWeekChange,
-            loadMoreBefore = loadMoreBefore,
-            loadMoreAfter = loadMoreAfter
-        )
-
-        HorizontalDivider(color = HMColors.Dark.Divider)
-    }
-}
-
-@Composable
 private fun WeekSelector(
     weeks: List<WeekListItem>,
     selectedDate: LocalDate,
@@ -1005,92 +942,6 @@ private fun DayCell(
     }
 }
 
-@Composable
-private fun DailySummaryPage(
-    date: LocalDate,
-    events: List<Event>,
-    onEventClick: (Event) -> Unit
-) {
-    val dayName = date.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault())
-    val dateStr = date.format(DateTimeFormatter.ofPattern("MMMM d, yyyy"))
-
-    val today = LocalDate.now()
-    val now = LocalTime.now()
-    val isToday = date == today
-
-    Column(Modifier.fillMaxSize().padding(16.dp)) {
-        Text(dayName, style = MaterialTheme.typography.titleMedium.copy(color = HMColors.Dark.Text900))
-        Text(
-            dateStr,
-            style = MaterialTheme.typography.titleLarge.copy(color = HMColors.Dark.Text950, fontWeight = FontWeight.Bold),
-            modifier = Modifier.padding(bottom = 12.dp)
-        )
-
-        if (events.isEmpty()) {
-            Text("No events.", style = MaterialTheme.typography.bodyMedium.copy(color = HMColors.Dark.Text900))
-        } else {
-            LazyColumn(
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                contentPadding = PaddingValues(vertical = 8.dp)
-            ) {
-                items(events) { e ->
-                    val highlight = isToday &&
-                            e.start != null &&
-                            e.end != null &&
-                            !now.isBefore(e.start) &&
-                            now.isBefore(e.end)
-
-                    EventCard(
-                        e = e,
-                        onEventClick = onEventClick,
-                        highlight = highlight
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun EventCard(
-    e: Event,
-    onEventClick: (Event) -> Unit,
-    highlight: Boolean = false
-) {
-    val bg = if (highlight)
-        HMColors.Dark.Primary500.copy(alpha = 0.35f)
-    else
-        HMColors.Dark.Bg200
-
-    Card(
-        colors = CardDefaults.cardColors(containerColor = bg),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onEventClick(e) }
-    ) {
-        Column(Modifier.padding(12.dp)) {
-            Text(
-                e.title,
-                style = MaterialTheme.typography.titleMedium.copy(
-                    color = HMColors.Dark.Text950,
-                    fontWeight = FontWeight.SemiBold
-                )
-            )
-            val time = if (e.start != null && e.end != null) "${e.start}–${e.end}" else "Time TBA"
-            Text(
-                "$time • ${e.location ?: "Location TBA"}",
-                style = MaterialTheme.typography.bodyMedium.copy(color = HMColors.Dark.Text900)
-            )
-            if (!e.description.isNullOrBlank()) {
-                Text(
-                    e.description,
-                    style = MaterialTheme.typography.bodySmall.copy(color = HMColors.Dark.Text900)
-                )
-            }
-        }
-    }
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
