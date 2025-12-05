@@ -66,6 +66,7 @@ import androidx.compose.ui.graphics.TileMode
 sealed interface NavAction {
     data object OpenEventCreate : NavAction
     data object OpenEventSearch : NavAction
+    data object OpenMemberSearch : NavAction
 }
 
 @Composable
@@ -230,7 +231,20 @@ fun MainApp(userName: String = "there") {
                                 onOpenMember = { memberId ->
                                     navController.navigate(Route.MemberDetail.build(memberId))
                                 },
-                                bottomNavPadding = navBarHeight
+                                bottomNavPadding = navBarHeight,
+                                navActions = navActions,
+                                onScrollForNavBar = { direction ->
+                                    if (direction > 0f) {
+                                        pendingCollapseScroll += direction
+
+                                        if (pendingCollapseScroll >= collapseScrollThreshold) {
+                                            eventsScrollCollapseTick++
+                                            pendingCollapseScroll = 0f
+                                        }
+                                    } else if (direction < 0f) {
+                                        pendingCollapseScroll = 0f
+                                    }
+                                }
                             )
                         }
                     }
@@ -303,7 +317,7 @@ fun MainApp(userName: String = "there") {
                     when (currentRoute) {
                         Route.Events.path   -> navActions.tryEmit(NavAction.OpenEventSearch)
                         Route.Messages.path -> { /* search chats */ }
-                        Route.Members.path  -> { /* search members */ }
+                        Route.Members.path  -> navActions.tryEmit(NavAction.OpenMemberSearch)
                     }
                 },
                 modifier = Modifier
@@ -413,11 +427,10 @@ private fun DynamicNavBar(
     var navExpanded by remember { mutableStateOf(isProfile || isMiddle) }
 
     LaunchedEffect(selected, nonPrivEvents, isMembers) {
-        navExpanded = if (nonPrivEvents || isMembers) {
-            // For non-admin Events and Members we always show full tabs row
-            true
-        } else {
-            isProfile || isMiddle
+        navExpanded = when {
+            nonPrivEvents -> true               // non-priv Events → full tabs
+            isMembers     -> false              // Members default: tabs collapsed, search expanded
+            else          -> isProfile || isMiddle
         }
     }
 
@@ -430,8 +443,7 @@ private fun DynamicNavBar(
     //    - Tasks non-admins: tabs + "+"
     val isTabsPlusCircleStable =
         nonPrivEvents ||
-                isMembers ||
-                (!hasSearch && hasAdd && !isProfile)
+                (!isMembers && (!hasSearch && hasAdd && !isProfile))
 
     // 2) THREE SLOT DYNAMIC (tabs + search pill + circle) – animated weights
     val isThreeSlotDynamic =
@@ -492,8 +504,13 @@ private fun DynamicNavBar(
         }
     }
 
-    LaunchedEffect(scrollCollapseTick) {
-        if (scrollCollapseTick > lastCollapseTick && isTwoRowExpanded) {
+    LaunchedEffect(scrollCollapseTick, isMembers) {
+        if (
+            scrollCollapseTick > lastCollapseTick &&
+            (isTwoRowExpanded || (isMembers && navExpanded))
+        ) {
+            // Events: collapse header
+            // Members: collapse tabs → expand search pill
             navExpanded = false
             lastCollapseTick = scrollCollapseTick
         }
@@ -563,6 +580,80 @@ private fun DynamicNavBar(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     when {
+                        // ─────────────────────────────────────
+                        // MEMBERS LAYOUT
+                        // ─────────────────────────────────────
+                        isMembers -> {
+                            val tabsExpanded = navExpanded
+
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(BOTTOM_ROW_H),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                if (!tabsExpanded) {
+                                    // DEFAULT: tabs collapsed to circle, search pill expanded
+                                    // Circle: Members icon (current selected tab)
+                                    NavPill(
+                                        height = BOTTOM_ROW_H,
+                                        selected = selected,
+                                        expanded = false,
+                                        onSelect = onSelect,
+                                        onToggleExpand = { navExpanded = true }, // expand tabs when tapped
+                                        middleRoute = middleRoute,
+                                        middleLabel = middleLabel,
+                                        middleIcon = middleIcon
+                                    )
+
+                                    Spacer(Modifier.width(12.dp))
+
+                                    // Wide search pill – same width as expanded tabs area
+                                    GlassPill(
+                                        height = BOTTOM_ROW_H,
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        SearchStub(
+                                            placeholder = "Search members…",
+                                            onClick = onSearchClick
+                                        )
+                                    }
+                                } else {
+                                    // TABS EXPANDED, SEARCH COLLAPSED TO CIRCLE
+                                    Row(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(BOTTOM_ROW_H),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        NavPill(
+                                            height = BOTTOM_ROW_H,
+                                            selected = selected,
+                                            expanded = true,
+                                            onSelect = onSelect,
+                                            onToggleExpand = { navExpanded = false },  // collapse back
+                                            middleRoute = middleRoute,
+                                            middleLabel = middleLabel,
+                                            middleIcon = middleIcon
+                                        )
+                                    }
+
+                                    Spacer(Modifier.width(12.dp))
+
+                                    GlassCircle(
+                                        size = BOTTOM_ROW_H,
+                                        onClick = onSearchClick
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.Search,
+                                            contentDescription = "Search members",
+                                            tint = HMColors.Dark.Primary500
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
                         isThreeSlotDynamic && isTwoRowExpanded -> {
                             Row(
                                 modifier = Modifier
