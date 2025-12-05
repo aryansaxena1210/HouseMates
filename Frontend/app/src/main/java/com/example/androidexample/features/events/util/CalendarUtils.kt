@@ -18,7 +18,7 @@ fun weekDays(start: LocalDate): List<LocalDate> =
 fun monthName(date: LocalDate): String =
     date.month.getDisplayName(TextStyle.FULL, Locale.getDefault())
 
-private const val DAILY_WINDOW_RADIUS = 4   // center ± 4 days -> 9-day window
+private const val DAILY_WINDOW_RADIUS = 6   // center ± 4 days -> 9-day window
 
 fun generateDailyWindow(center: LocalDate): List<LocalDate> {
     // Small contiguous range of days around the center
