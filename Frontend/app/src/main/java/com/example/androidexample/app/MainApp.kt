@@ -15,9 +15,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -44,15 +42,26 @@ import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.androidexample.features.chat.ui.ChatConversationScreen
 import com.example.androidexample.features.chat.viewmodel.ChatViewModel
-import com.example.androidexample.features.chat.model.ChatViewModelFactory
 import com.example.androidexample.features.members.ui.MembersScreen
 import com.example.androidexample.features.user.UserSession
-import com.example.androidexample.features.members.ui.MemberUi
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.androidexample.features.members.viewmodel.MembersViewModel
-import androidx.compose.material3.*
+import android.graphics.Shader
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.drawscope.Fill
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.border
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.foundation.background
 import com.example.androidexample.features.members.ui.MemberDetailScreen
 import com.example.androidexample.features.members.ui.MemberTasksScreen
+import android.os.Build
+import androidx.compose.ui.graphics.RenderEffect
+import androidx.compose.ui.graphics.TileMode
 
 sealed interface NavAction {
     data object OpenEventCreate : NavAction
@@ -308,6 +317,58 @@ fun MainApp(userName: String = "there") {
     }
 }
 
+fun Modifier.liquidGlass(
+    cornerRadius: Dp = 26.dp
+): Modifier = this
+    // Clip + purple-tinted base
+    .clip(RoundedCornerShape(cornerRadius))
+    .background(
+        Brush.verticalGradient(
+            colors = listOf(
+                HMColors.Dark.Bg200.copy(alpha = 0.60f),   // deeper purple top
+                HMColors.Dark.Bg100.copy(alpha = 0.52f)    // softer purple bottom
+            )
+        )
+    )
+    // Purple-ish edge
+    .border(
+        width = 1.dp,
+        color = HMColors.Dark.Accent500.copy(alpha = 0.35f),
+        shape = RoundedCornerShape(cornerRadius)
+    )
+    // Inner highlight + bottom shadow for thickness
+    .drawBehind {
+        val r = cornerRadius.toPx()
+
+        // Top / diagonal highlight using Accent + a bit of Primary
+        drawRoundRect(
+            brush = Brush.linearGradient(
+                colors = listOf(
+                    HMColors.Dark.Accent500.copy(alpha = 0.40f),
+                    HMColors.Dark.Primary500.copy(alpha = 0.15f),
+                    Color.Transparent
+                ),
+                start = Offset(0f, 0f),
+                end = Offset(size.width, size.height * 0.55f)
+            ),
+            cornerRadius = CornerRadius(r, r),
+            style = Fill
+        )
+
+        // Slight darker bottom to feel "thick"
+        drawRoundRect(
+            brush = Brush.verticalGradient(
+                colors = listOf(
+                    Color.Transparent,
+                    HMColors.Dark.Background.copy(alpha = 0.55f)
+                )
+            ),
+            topLeft = Offset(0f, size.height * 0.45f),
+            size = size.copy(height = size.height * 0.55f),
+            cornerRadius = CornerRadius(r, r)
+        )
+    }
+
 @Composable
 private fun DynamicNavBar(
     selected: String,
@@ -502,12 +563,6 @@ private fun DynamicNavBar(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     when {
-                        // ─────────────────────────────────────────────
-                        // ✅ FIX 2: TWO-ROW + 3-SLOT → bottom row
-                        // uses the SAME "tabs + circle" layout
-                        // as the other tabs+circle archetype.
-                        // (Used e.g. Events admin, Chats when expanded)
-                        // ─────────────────────────────────────────────
                         isThreeSlotDynamic && isTwoRowExpanded -> {
                             Row(
                                 modifier = Modifier
@@ -692,12 +747,13 @@ private fun GlassPill(
     content: @Composable RowScope.() -> Unit
 ) {
     Surface(
-        color = HMColors.Dark.Bg100.copy(alpha = 0.65f),
+        color = Color.Transparent,                // let liquidGlass handle tint
         shape = MaterialTheme.shapes.extraLarge,
         tonalElevation = 0.dp,
-        shadowElevation = 10.dp,
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f)),
-        modifier = modifier.height(height)
+        shadowElevation = 16.dp,
+        modifier = modifier
+            .height(height)
+            .liquidGlass(cornerRadius = 999.dp)   // very rounded pill
     ) {
         Row(
             modifier = Modifier
@@ -717,13 +773,13 @@ private fun GlassCircle(
     content: @Composable BoxScope.() -> Unit
 ) {
     Surface(
-        color = HMColors.Dark.Bg100.copy(alpha = 0.65f),
+        color = Color.Transparent,
         shape = CircleShape,
         tonalElevation = 0.dp,
-        shadowElevation = 10.dp,
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f)),
+        shadowElevation = 18.dp,
         modifier = Modifier
             .size(size)
+            .liquidGlass(cornerRadius = size / 2f)   // full circle “glass”
             .clip(CircleShape)
             .clickable { onClick() }
     ) {
@@ -814,23 +870,11 @@ private fun SearchStub(placeholder: String, onClick: () -> Unit) {
 
 @Composable
 private fun AddCircle(onClick: () -> Unit, size: Dp) {
-    Surface(
-        color = HMColors.Dark.Bg100.copy(alpha = 0.65f),
-        shape = CircleShape,
-        tonalElevation = 0.dp,
-        shadowElevation = 10.dp,
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f)),
-        modifier = Modifier
-            .size(size)
-            .clip(CircleShape)
-            .clickable { onClick() }
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Text(
-                "+",
-                color = HMColors.Dark.Primary500,
-                style = MaterialTheme.typography.titleMedium
-            )
-        }
+    GlassCircle(size = size, onClick = onClick) {
+        Text(
+            "+",
+            color = HMColors.Dark.Accent500,
+            style = MaterialTheme.typography.titleLarge
+        )
     }
 }
