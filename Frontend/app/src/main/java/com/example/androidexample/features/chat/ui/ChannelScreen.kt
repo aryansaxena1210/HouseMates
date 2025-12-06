@@ -54,15 +54,25 @@ fun ChatScreen(
     LaunchedEffect(Unit) { vm.load() }
 
     LaunchedEffect(listState) {
+        var lastIndex = 0
         var lastOffset = 0
-        snapshotFlow { listState.firstVisibleItemScrollOffset }
-            .collect { offset ->
-                val delta = offset - lastOffset
-                if (kotlin.math.abs(delta) > 8) {
-                    onScrollForNavBar(delta.toFloat()) // >0 = scrolling down
-                    lastOffset = offset
-                }
+
+        snapshotFlow {
+            listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset
+        }.collect { (index, offset) ->
+            val delta = ((index - lastIndex) * 1000 + (offset - lastOffset)).toFloat()
+
+            if (delta > 0f) {
+                // scrolling down → accumulate towards collapse
+                onScrollForNavBar(delta)
+            } else if (delta < 0f) {
+                // scrolling up → let MainApp reset pendingCollapseScroll
+                onScrollForNavBar(delta)
             }
+
+            lastIndex = index
+            lastOffset = offset
+        }
     }
 
     LaunchedEffect(navActions) {
