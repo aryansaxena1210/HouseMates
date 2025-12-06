@@ -146,10 +146,9 @@ fun MainApp(userName: String = "there") {
                     onChatClick = { channelId, channelName ->
                         navController.navigate("subchat/$channelId/$channelName")
                     },
-                    onRequestCreate = null,              // we now use NavAction for "+"
-                    navActions = navActions,             // 👈 NEW
-                    bottomNavPadding = navBarHeight,     // 👈 NEW
-                    onScrollForNavBar = { direction ->   // 👈 NEW
+                    navActions = navActions,
+                    bottomNavPadding = navBarHeight,
+                    onScrollForNavBar = { direction ->
                         if (direction > 0f) {
                             pendingCollapseScroll += direction
                             if (pendingCollapseScroll >= collapseScrollThreshold) {

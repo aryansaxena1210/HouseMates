@@ -20,15 +20,9 @@ import com.example.androidexample.features.chat.theme.ChatColors
 import com.example.androidexample.features.chat.viewmodel.ChannelListViewModel
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Divider
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.launch
 import com.example.androidexample.app.NavAction
 import com.example.androidexample.core.ui.theme.HMColors
 import com.example.androidexample.features.chat.data.ChannelDto
@@ -37,7 +31,6 @@ import com.example.androidexample.features.chat.data.ChannelDto
 fun ChatScreen(
     userId: Long,
     onChatClick: (channelId: Long, channelName: String) -> Unit,
-    onRequestCreate: (() -> Unit)?,
     navActions: Flow<NavAction>? = null,
     bottomNavPadding: Dp = 0.dp,
     onScrollForNavBar: (Float) -> Unit
@@ -49,10 +42,10 @@ fun ChatScreen(
     val listState = rememberLazyListState()
     var showCreate by remember { mutableStateOf(false) }
     var showSearch by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
 
     LaunchedEffect(Unit) { vm.load() }
 
+    // Report scroll to MainApp so it can collapse nav bar
     LaunchedEffect(listState) {
         var lastIndex = 0
         var lastOffset = 0
@@ -62,11 +55,7 @@ fun ChatScreen(
         }.collect { (index, offset) ->
             val delta = ((index - lastIndex) * 1000 + (offset - lastOffset)).toFloat()
 
-            if (delta > 0f) {
-                // scrolling down → accumulate towards collapse
-                onScrollForNavBar(delta)
-            } else if (delta < 0f) {
-                // scrolling up → let MainApp reset pendingCollapseScroll
+            if (delta != 0f) {
                 onScrollForNavBar(delta)
             }
 
@@ -75,6 +64,7 @@ fun ChatScreen(
         }
     }
 
+    // Listen to nav bar actions: + and search
     LaunchedEffect(navActions) {
         navActions?.let { flow ->
             flow.collect { act ->
@@ -106,29 +96,17 @@ fun ChatScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(start = 16.dp, top = 16.dp, end = 16.dp) // 👈 no bottom padding here
+                .padding(start = 16.dp, top = 16.dp, end = 16.dp)
         ) {
-            Row(
-                Modifier
+            // Header title ONLY (no add button)
+            Text(
+                "Chats",
+                color = ChatColors.Text,
+                style = MaterialTheme.typography.headlineMedium,
+                modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    "Chats",
-                    color = ChatColors.Text,
-                    style = MaterialTheme.typography.headlineMedium,
-                    modifier = Modifier.padding(bottom = 12.dp)
-                )
-                FilledTonalButton(
-                    onClick = {
-                        // Prefer external callback if given, else open local dialog
-                        onRequestCreate?.invoke() ?: run { showCreate = true }
-                    }
-                ) {
-                    Text("New Channel")
-                }
-            }
+                    .padding(bottom = 12.dp)
+            )
 
             if (error != null) {
                 Spacer(Modifier.height(8.dp))
