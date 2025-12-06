@@ -74,6 +74,8 @@ sealed interface NavAction {
     data object OpenEventCreate : NavAction
     data object OpenEventSearch : NavAction
     data object OpenMemberSearch : NavAction
+    data object OpenChatCreate   : NavAction
+    data object OpenChatSearch   : NavAction
 }
 
 @Composable
@@ -137,14 +139,26 @@ fun MainApp(userName: String = "there") {
 
             composable(Route.Messages.path) {
                 val userId: Long = UserSession.userId ?: 1L
-                var openCreate by remember { mutableStateOf(false) }
 
                 ChatScreen(
                     userId = userId,
                     onChatClick = { channelId, channelName ->
                         navController.navigate("subchat/$channelId/$channelName")
                     },
-                    onRequestCreate = { openCreate = true }
+                    onRequestCreate = null,              // we now use NavAction for "+"
+                    navActions = navActions,             // 👈 NEW
+                    bottomNavPadding = navBarHeight,     // 👈 NEW
+                    onScrollForNavBar = { direction ->   // 👈 NEW
+                        if (direction > 0f) {
+                            pendingCollapseScroll += direction
+                            if (pendingCollapseScroll >= collapseScrollThreshold) {
+                                eventsScrollCollapseTick++
+                                pendingCollapseScroll = 0f
+                            }
+                        } else if (direction < 0f) {
+                            pendingCollapseScroll = 0f
+                        }
+                    }
                 )
             }
 
@@ -315,15 +329,15 @@ fun MainApp(userName: String = "there") {
                 onAddClick = {
                     when (currentRoute) {
                         Route.Events.path   -> navActions.tryEmit(NavAction.OpenEventCreate)
-                        Route.Messages.path -> { /* maybe open new chat */ }
-                        Route.Members.path  -> { /* maybe open invite flow */ }
+                        Route.Messages.path -> navActions.tryEmit(NavAction.OpenChatCreate)
+                        Route.Members.path  -> { /* maybe open invite flow later */ }
                         Route.Tasks.path    -> { /* add task */ }
                     }
                 },
                 onSearchClick = {
                     when (currentRoute) {
                         Route.Events.path   -> navActions.tryEmit(NavAction.OpenEventSearch)
-                        Route.Messages.path -> { /* search chats */ }
+                        Route.Messages.path -> navActions.tryEmit(NavAction.OpenChatSearch)
                         Route.Members.path  -> navActions.tryEmit(NavAction.OpenMemberSearch)
                     }
                 },

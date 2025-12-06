@@ -630,6 +630,8 @@ fun WeekScreen(
                     is NavAction.OpenEventCreate -> showCreate = true
                     is NavAction.OpenEventSearch -> showSearch = true
                     is NavAction.OpenMemberSearch -> Unit
+                    is NavAction.OpenChatCreate   -> Unit
+                    is NavAction.OpenChatSearch   -> Unit
                 }
             }
         }
