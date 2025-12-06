@@ -92,14 +92,12 @@ fun ChatScreen(
                     )
                 )
             )
-            .padding(
-                start = 16.dp,
-                top = 16.dp,
-                end = 16.dp,
-                bottom = bottomNavPadding + 16.dp
-            )
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(start = 16.dp, top = 16.dp, end = 16.dp) // 👈 no bottom padding here
+        ) {
             Row(
                 Modifier
                     .fillMaxWidth()
@@ -110,7 +108,7 @@ fun ChatScreen(
                     "Chats",
                     color = ChatColors.Text,
                     style = MaterialTheme.typography.headlineMedium,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.padding(bottom = 12.dp)
                 )
                 FilledTonalButton(
                     onClick = {
@@ -134,7 +132,8 @@ fun ChatScreen(
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    contentPadding = PaddingValues(bottom = bottomNavPadding + 16.dp)
                 ) {
                     items(channels) { ch ->
                         Row(

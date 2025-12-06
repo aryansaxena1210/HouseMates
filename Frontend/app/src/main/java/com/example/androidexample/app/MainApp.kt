@@ -85,7 +85,8 @@ fun MainApp(userName: String = "there") {
     val currentRoute = backStack?.destination?.route ?: Route.Events.path
     val hideNavBar =
         currentRoute == Route.MemberDetail.path ||
-                currentRoute == Route.MemberTasks.path
+                currentRoute == Route.MemberTasks.path ||
+                currentRoute == "subchat/{channelId}/{chatName}"
     val context = LocalContext.current
     val navActions = remember { kotlinx.coroutines.flow.MutableSharedFlow<NavAction>(extraBufferCapacity = 1) }
 
@@ -171,7 +172,8 @@ fun MainApp(userName: String = "there") {
                 )
             ) { backStackEntry ->
                 val channelId = backStackEntry.arguments?.getLong("channelId") ?: return@composable
-                val userId: Long = com.example.androidexample.features.user.UserSession.userId ?: 1L
+                val chatName  = backStackEntry.arguments?.getString("chatName") ?: ""
+                val userId: Long = UserSession.userId ?: 1L
 
                 val chatViewModel: ChatViewModel = viewModel(
                     factory = com.example.androidexample.features.chat.model.ChatViewModelFactory(userId = userId)
@@ -180,7 +182,9 @@ fun MainApp(userName: String = "there") {
                 ChatConversationScreen(
                     currentUserId = userId,
                     channelId = channelId,
-                    viewModel = chatViewModel
+                    channelName = chatName,
+                    viewModel = chatViewModel,
+                    onBack = { navController.popBackStack() }
                 )
             }
 
