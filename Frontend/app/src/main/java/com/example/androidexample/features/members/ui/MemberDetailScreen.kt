@@ -240,13 +240,37 @@ private fun HeaderSection(user: UserDto?) {
             )
         )
 
-        val role = user?.role ?: "MEMBER"
-        Text(
-            text = role.uppercase(),
-            style = MaterialTheme.typography.bodyMedium.copy(
-                color = HMColors.Dark.Text950
+        val rawRole = (user?.role ?: "MEMBER").uppercase()
+        val isPrivileged = rawRole == "ADMIN" || rawRole == "OWNER"
+        val displayRole = when (rawRole) {
+            "OWNER" -> "PRESIDENT"
+            else    -> rawRole
+        }
+
+        if (isPrivileged) {
+            Surface(
+                color = HMColors.Dark.Primary500,
+                shape = MaterialTheme.shapes.large,
+                modifier = Modifier.padding(top = 4.dp)
+            ) {
+                Text(
+                    text = displayRole,
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        color = HMColors.Dark.Text50,
+                        fontWeight = FontWeight.SemiBold
+                    ),
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                )
+            }
+        } else {
+            Text(
+                text = displayRole,
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    color = HMColors.Dark.Text950
+                ),
+                modifier = Modifier.padding(top = 4.dp)
             )
-        )
+        }
 
         // Placeholder "member since"
         Text(
@@ -374,7 +398,13 @@ private fun EditUserSection(
     user: UserDto?,
     onUpdate: (name: String?, role: String?) -> Unit
 ) {
-    var role by remember { mutableStateOf((user?.role ?: "MEMBER").uppercase()) }
+    var role by remember {
+        mutableStateOf(
+            (user?.role ?: "MEMBER").uppercase().let {
+                if (it == "OWNER") "PRESIDENT" else it
+            }
+        )
+    }
     var expanded by remember { mutableStateOf(false) }
 
     Surface(
@@ -447,9 +477,13 @@ private fun EditUserSection(
 
             Button(
                 onClick = {
+                    val backendRole = when (role) {
+                        "PRESIDENT" -> "OWNER"
+                        else        -> role
+                    }
                     onUpdate(
                         null,
-                        role
+                        backendRole
                     )
                 },
                 colors = ButtonDefaults.buttonColors(

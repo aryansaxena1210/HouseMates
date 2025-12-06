@@ -255,14 +255,37 @@ private fun MemberCard(
                     maxLines = 1
                 )
 
-                val primaryRole = member.roles.firstOrNull() ?: "Member"
-                Text(
-                    primaryRole.uppercase(),
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        color = HMColors.Dark.Text900
-                    ),
-                    maxLines = 1
-                )
+                val rawRole = (member.roles.firstOrNull() ?: "MEMBER").uppercase()
+                val isPrivileged = rawRole == "ADMIN" || rawRole == "OWNER"
+                val displayRole = when (rawRole) {
+                    "OWNER" -> "PRESIDENT"   // backend OWNER -> UI PRESIDENT
+                    else    -> rawRole
+                }
+
+                if (isPrivileged) {
+                    Surface(
+                        color = HMColors.Dark.Primary500,
+                        shape = MaterialTheme.shapes.large
+                    ) {
+                        Text(
+                            text = displayRole,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                color = HMColors.Dark.Text50,
+                                fontWeight = FontWeight.SemiBold
+                            ),
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                            maxLines = 1
+                        )
+                    }
+                } else {
+                    Text(
+                        text = displayRole,
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            color = HMColors.Dark.Text900
+                        ),
+                        maxLines = 1
+                    )
+                }
             }
 
             // RIGHT: menu
