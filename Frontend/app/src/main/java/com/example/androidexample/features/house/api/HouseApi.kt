@@ -9,6 +9,9 @@ interface HouseApi {
     @GET("/house")
     suspend fun getAll(): Response<List<HouseDto>>
 
+    @GET("/house/{id}")
+    suspend fun getById(@Path("id") id: Long): Response<HouseDto>
+
     @POST("/house")
     suspend fun create(@Body body: HouseCreateRequest): Response<HouseDto>
 }

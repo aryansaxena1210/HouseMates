@@ -15,9 +15,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -39,70 +37,158 @@ import com.example.androidexample.features.user.ui.settings.SettingsScreen
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.unit.Dp
-
 import androidx.lifecycle.viewmodel.compose.viewModel
-//import com.example.androidexample.core.notification.NotificationHelper
 import com.example.androidexample.features.chat.ui.ChatConversationScreen
 import com.example.androidexample.features.chat.viewmodel.ChatViewModel
-import com.example.androidexample.features.chat.model.ChatViewModelFactory
+import com.example.androidexample.features.members.ui.MembersScreen
 import com.example.androidexample.features.user.UserSession
+import com.example.androidexample.features.members.viewmodel.MembersViewModel
+import android.graphics.Shader
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.drawscope.Fill
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.border
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.foundation.background
+import com.example.androidexample.features.members.ui.MemberDetailScreen
+import com.example.androidexample.features.members.ui.MemberTasksScreen
+import android.os.Build
+import androidx.compose.ui.graphics.RenderEffect
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
 
+sealed interface NavAction {
+    data object OpenEventCreate : NavAction
+    data object OpenEventSearch : NavAction
+    data object OpenMemberSearch : NavAction
+    data object OpenChatCreate   : NavAction
+    data object OpenChatSearch   : NavAction
+}
 
 @Composable
 fun MainApp(userName: String = "there") {
     val navController = rememberNavController()
     val backStack by navController.currentBackStackEntryAsState()
     val currentRoute = backStack?.destination?.route ?: Route.Events.path
+    val hideNavBar =
+        currentRoute == Route.MemberDetail.path ||
+                currentRoute == Route.MemberTasks.path ||
+                currentRoute == "subchat/{channelId}/{chatName}"
     val context = LocalContext.current
-    //NotificationHelper.createNotificationChannel(context)
+    val navActions = remember { kotlinx.coroutines.flow.MutableSharedFlow<NavAction>(extraBufferCapacity = 1) }
+
+    var navBarHeight by remember { mutableStateOf(0.dp) }
+
+    val role = (UserSession.role.value ?: "").uppercase()
+    val showMembersTab = role == "ADMIN" || role == "OWNER" || role == "PRESIDENT"
+
+    val canCreateEvents = role == "ADMIN" || role == "OWNER" || role == "PRESIDENT"
+
+    var eventsScrollCollapseTick by remember { mutableStateOf(0) }
+
+    var pendingCollapseScroll by remember { mutableStateOf(0f) }
+
+    val collapseScrollThreshold = 300f
 
     Box(Modifier.fillMaxSize().background(HMColors.Dark.Background)) {
 
         NavHost(
             navController = navController,
-            startDestination = Route.Events.path,
+            startDestination = Route.Profile.path,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(bottom = 96.dp)
         ) {
+            composable(Route.Tasks.path) {
+                TaskScreen()
+            }
+
             composable(Route.Events.path) {
-                WeekScreen(onEventClick = { e ->
-                    Log.d("WeekScreen", "Clicked event ${e.id}")
-                    navController.navigate(Route.EventDetail.build(e.id))
-                })
+                WeekScreen(
+                    onEventClick = { e ->
+                        navController.navigate(Route.EventDetail.build(e.id))
+                    },
+                    navActions = navActions,
+                    bottomNavPadding = navBarHeight,
+                    onScrollForNavBar = { direction ->
+                        if (direction > 0f) {
+                            pendingCollapseScroll += direction
+
+                            if (pendingCollapseScroll >= collapseScrollThreshold) {
+                                eventsScrollCollapseTick++
+                                pendingCollapseScroll = 0f   // reset after firing
+                            }
+                        } else if (direction < 0f) {
+                            // scrolling up: cancel any pending collapse
+                            pendingCollapseScroll = 0f
+                        }
+                    }
+                )
             }
 
             composable(Route.Messages.path) {
                 val userId: Long = UserSession.userId ?: 1L
-                var openCreate by remember { mutableStateOf(false) }
 
                 ChatScreen(
                     userId = userId,
                     onChatClick = { channelId, channelName ->
                         navController.navigate("subchat/$channelId/$channelName")
                     },
-                    onRequestCreate = { openCreate = true }
+                    onRequestCreate = null,              // we now use NavAction for "+"
+                    navActions = navActions,             // 👈 NEW
+                    bottomNavPadding = navBarHeight,     // 👈 NEW
+                    onScrollForNavBar = { direction ->   // 👈 NEW
+                        if (direction > 0f) {
+                            pendingCollapseScroll += direction
+                            if (pendingCollapseScroll >= collapseScrollThreshold) {
+                                eventsScrollCollapseTick++
+                                pendingCollapseScroll = 0f
+                            }
+                        } else if (direction < 0f) {
+                            pendingCollapseScroll = 0f
+                        }
+                    }
                 )
             }
 
 
             composable(
-                "subchat/{channelId}/{channelName}",
+                "subchat/{channelId}/{chatName}",
                 arguments = listOf(
                     navArgument("channelId") { type = NavType.LongType },
-                    navArgument("channelName") { type = NavType.StringType }
+                    navArgument("chatName")  { type = NavType.StringType }
                 )
             ) { backStackEntry ->
-                val channelId = backStackEntry.arguments?.getLong("channelId") ?: 1L
-                val channelName = backStackEntry.arguments?.getString("channelName") ?: "Announcements"
-                val currentUserId: Long = com.example.androidexample.features.user.UserSession.userId ?: 1L
-                val chatViewModel: ChatViewModel = viewModel(factory = com.example.androidexample.features.chat.model.ChatViewModelFactory(currentUserId))
-                ChatConversationScreen(currentUserId = currentUserId, channelId = channelId, viewModel = chatViewModel)
+                val channelId = backStackEntry.arguments?.getLong("channelId") ?: return@composable
+                val chatName  = backStackEntry.arguments?.getString("chatName") ?: ""
+                val userId: Long = UserSession.userId ?: 1L
+
+                val chatViewModel: ChatViewModel = viewModel(
+                    factory = com.example.androidexample.features.chat.model.ChatViewModelFactory(userId = userId)
+                )
+
+                ChatConversationScreen(
+                    currentUserId = userId,
+                    channelId = channelId,
+                    channelName = chatName,
+                    viewModel = chatViewModel,
+                    onBack = { navController.popBackStack() }
+                )
             }
 
 
-            //com.example.androidexample.features.user.UserSession.userId ?:
 
             composable(Route.Profile.path) {
                 ProfileScreen(
@@ -132,8 +218,66 @@ fun MainApp(userName: String = "there") {
                     }
                 )
             }
-            composable(Route.Tasks.path) {
-                TaskScreen()
+            if (showMembersTab) {
+
+                composable(Route.Members.path) {
+                    val vm: MembersViewModel = viewModel()
+                    val ui = vm.state.collectAsState()
+
+                    when {
+                        ui.value.loading -> {
+                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                CircularProgressIndicator()
+                            }
+                        }
+                        ui.value.error != null -> {
+                            Column(
+                                Modifier.fillMaxSize().padding(16.dp),
+                                verticalArrangement = Arrangement.Center,
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(ui.value.error!!, color = HMColors.Dark.Text900)
+                                Spacer(Modifier.height(12.dp))
+                                Button(onClick = { vm.refresh() }) { Text("Retry") }
+                            }
+                        }
+                        else -> {
+                            MembersScreen(
+                                members = ui.value.members,
+                                onEditTask = { memberId ->
+                                    navController.navigate(Route.MemberTasks.build(memberId))
+                                },
+                                onEditRole = { memberId ->
+                                    // TODO: open role picker bottom sheet
+                                },
+                                onEditPermissions = { memberId ->
+                                    // TODO: open permissions sheet
+                                },
+                                onOpenMember = { memberId ->
+                                    navController.navigate(Route.MemberDetail.build(memberId))
+                                },
+                                bottomNavPadding = navBarHeight,
+                                navActions = navActions,
+                                onScrollForNavBar = { direction ->
+                                    if (direction > 0f) {
+                                        pendingCollapseScroll += direction
+
+                                        if (pendingCollapseScroll >= collapseScrollThreshold) {
+                                            eventsScrollCollapseTick++
+                                            pendingCollapseScroll = 0f
+                                        }
+                                    } else if (direction < 0f) {
+                                        pendingCollapseScroll = 0f
+                                    }
+                                }
+                            )
+                        }
+                    }
+                }
+            } else {
+                composable(Route.Tasks.path) {
+                    TaskScreen()
+                }
             }
 
             composable(
@@ -146,173 +290,594 @@ fun MainApp(userName: String = "there") {
                     onBack = { navController.popBackStack() }
                 )
             }
-        }
 
-        DynamicNavBar(
-            selected = currentRoute,
-            onSelect = { route ->
-                if (route != currentRoute) {
-                    navController.navigate(route) {
-                        launchSingleTop = true
-                        popUpTo(Route.Events.path) { inclusive = false }
+            composable(
+                route = Route.MemberDetail.path,
+                arguments = listOf(navArgument("memberId") { type = NavType.LongType })
+            ) { backStackEntry ->
+                val memberId = backStackEntry.arguments?.getLong("memberId") ?: return@composable
+                MemberDetailScreen(
+                    memberId = memberId,
+                    onBack = { navController.popBackStack() },
+                    onOpenTasks = { id ->
+                        navController.navigate(Route.MemberTasks.build(id))
+                    },
+                    bottomNavPadding = if (hideNavBar) 0.dp else navBarHeight
+                )
+            }
+
+            composable(
+                route = Route.MemberTasks.path,
+                arguments = listOf(navArgument("memberId") { type = NavType.LongType })
+            ) { backStackEntry ->
+                val memberId = backStackEntry.arguments?.getLong("memberId") ?: return@composable
+                MemberTasksScreen(
+                    memberId = memberId,
+                    onBack = { navController.popBackStack() }
+                )
+            }
+
+        }
+        if (!hideNavBar) {
+            DynamicNavBar(
+                selected = currentRoute,
+                showMembersTab = showMembersTab,
+                onSelect = { route ->
+                    if (route != currentRoute) {
+                        navController.navigate(route) {
+                            launchSingleTop = true
+                            popUpTo(Route.Events.path) { inclusive = false }
+                        }
                     }
-                }
-            },
-            onAddClick = {
-                // TODO: branch on currentRoute to open create flows
-                // when (currentRoute) { Route.Tasks.path -> /* open add-task */ }
-            },
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 24.dp)
-        )
+                },
+                onAddClick = {
+                    when (currentRoute) {
+                        Route.Events.path   -> navActions.tryEmit(NavAction.OpenEventCreate)
+                        Route.Messages.path -> navActions.tryEmit(NavAction.OpenChatCreate)
+                        Route.Members.path  -> { /* maybe open invite flow later */ }
+                        Route.Tasks.path    -> { /* add task */ }
+                    }
+                },
+                onSearchClick = {
+                    when (currentRoute) {
+                        Route.Events.path   -> navActions.tryEmit(NavAction.OpenEventSearch)
+                        Route.Messages.path -> navActions.tryEmit(NavAction.OpenChatSearch)
+                        Route.Members.path  -> navActions.tryEmit(NavAction.OpenMemberSearch)
+                    }
+                },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .zIndex(2f),
+                onHeightChanged = { navBarHeight = it },
+                canCreateEvents = canCreateEvents,
+                scrollCollapseTick = eventsScrollCollapseTick
+            )
+        }
     }
 }
+
+fun Modifier.liquidGlass(
+    cornerRadius: Dp = 26.dp
+): Modifier = this
+    // Clip + purple-tinted base
+    .clip(RoundedCornerShape(cornerRadius))
+    .background(
+        Brush.verticalGradient(
+            colors = listOf(
+                HMColors.Dark.Bg200.copy(alpha = 0.60f),   // deeper purple top
+                HMColors.Dark.Bg100.copy(alpha = 0.52f)    // softer purple bottom
+            )
+        )
+    )
+    // Purple-ish edge
+    .border(
+        width = 1.dp,
+        color = HMColors.Dark.Accent500.copy(alpha = 0.35f),
+        shape = RoundedCornerShape(cornerRadius)
+    )
+    // Inner highlight + bottom shadow for thickness
+    .drawBehind {
+        val r = cornerRadius.toPx()
+
+        // Top / diagonal highlight using Accent + a bit of Primary
+        drawRoundRect(
+            brush = Brush.linearGradient(
+                colors = listOf(
+                    HMColors.Dark.Accent500.copy(alpha = 0.40f),
+                    HMColors.Dark.Primary500.copy(alpha = 0.15f),
+                    Color.Transparent
+                ),
+                start = Offset(0f, 0f),
+                end = Offset(size.width, size.height * 0.55f)
+            ),
+            cornerRadius = CornerRadius(r, r),
+            style = Fill
+        )
+
+        // Slight darker bottom to feel "thick"
+        drawRoundRect(
+            brush = Brush.verticalGradient(
+                colors = listOf(
+                    Color.Transparent,
+                    HMColors.Dark.Background.copy(alpha = 0.55f)
+                )
+            ),
+            topLeft = Offset(0f, size.height * 0.45f),
+            size = size.copy(height = size.height * 0.55f),
+            cornerRadius = CornerRadius(r, r)
+        )
+    }
 
 @Composable
 private fun DynamicNavBar(
     selected: String,
     onSelect: (String) -> Unit,
+    showMembersTab: Boolean,
     onAddClick: () -> Unit,
+    onSearchClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onHeightChanged: (Dp) -> Unit = {},
+    canCreateEvents: Boolean,
+    scrollCollapseTick: Int = 0
 ) {
-    val isProfile  = selected == Route.Profile.path
-    val isTasks    = selected == Route.Tasks.path
-    val hasSearch  = selected == Route.Events.path || selected == Route.Messages.path
-    val hasAdd     = isTasks || selected == Route.Events.path || selected == Route.Messages.path
+    val middleRoute = if (showMembersTab) Route.Members.path else Route.Tasks.path
+    val middleLabel = if (showMembersTab) "Members" else "Tasks"
+    val middleIcon  = if (showMembersTab) Icons.Filled.Person else Icons.Filled.Task
 
-    // Visual metrics (tuned to your guidance)
-    val GAP_H = 8.dp
-    val TOP_ROW_H = 40.dp          // search row (smaller)
-    val BOTTOM_ROW_H = 56.dp       // nav row (taller, room for icon + label)
-    val COLLAPSED_ROW_H = TOP_ROW_H // single-row search height
+    val isProfile   = selected == Route.Profile.path
+    val isMiddle    = selected == middleRoute
+    val isTasks     = selected == Route.Tasks.path
+    val isEvents    = selected == Route.Events.path
+    val isMembers   = selected == Route.Members.path
 
-    // Collapsible nav cluster
-    var navExpanded by remember { mutableStateOf(isProfile || isTasks) }
-    LaunchedEffect(selected) { navExpanded = isProfile || isTasks }
+    // Where do we show a search?
+    val hasSearch   = isEvents || selected == Route.Messages.path || isMembers
 
-    // Layout shares: 1/4 • 2/4 • 1/4 when collapsed; 3/4 • 1/4 when expanded
-    val useThreeSlot = hasSearch && !navExpanded
-    val navWeightTarget    = when { isProfile -> 1f; useThreeSlot -> 1f; else -> 3f }
-    val searchWeightTarget = if (useThreeSlot) 2f else 0f
-    val addWeightTarget    = if (hasAdd) 1f else 0f
+    // Only privileged roles can create events; Members never shows "+"
+    val hasAdd      = (!isMembers && isMiddle) ||
+            selected == Route.Messages.path ||
+            (isEvents && canCreateEvents)
 
-    val navW    by animateFloatAsState(navWeightTarget, label = "navW")
-    val searchW by animateFloatAsState(searchWeightTarget, label = "searchW")
-    val addW    by animateFloatAsState(addWeightTarget,    label = "addW")
+    val nonPrivEvents = isEvents && !canCreateEvents
 
-    // Dynamic heights and circle size
-    val isTwoRowExpanded = hasSearch && navExpanded
-    val rowHeight: Dp = when {
-        isProfile -> BOTTOM_ROW_H
-        isTasks && !hasSearch -> BOTTOM_ROW_H
-        useThreeSlot -> COLLAPSED_ROW_H
-        else -> BOTTOM_ROW_H
+    // ─────────────────────────────────────────────────────────────
+    //  Visual metrics
+    // ─────────────────────────────────────────────────────────────
+    val GAP_H            = 8.dp
+    val TOP_ROW_H        = 42.dp   // header search row when expanded
+    val BOTTOM_ROW_H     = 58.dp   // full nav row
+    val COLLAPSED_ROW_H  = 46.dp   // collapsed nav height
+
+// Collapsible nav cluster – start expanded whenever we first show the bar
+    var navExpanded by remember { mutableStateOf(true) }
+
+    // ─────────────────────────────────────────────────────────────
+    //  Define layout archetypes
+    // ─────────────────────────────────────────────────────────────
+    // 1) TABS + CIRCLE (stable):
+    //    - nonPrivEvents: tabs + search
+    //    - isMembers: tabs + search
+    //    - Tasks non-admins: tabs + "+"
+    val isTabsPlusCircleStable =
+        nonPrivEvents ||
+                (!isMembers && (!hasSearch && hasAdd && !isProfile))
+
+    // 2) THREE SLOT DYNAMIC (tabs + search pill + circle) – animated weights
+    val isThreeSlotDynamic =
+        hasSearch && hasAdd && !nonPrivEvents && !isMembers
+
+    // 3) Everything else: original animated-weight behavior but without the circle.
+    val isTabsOnlyOrTabsPlusPill =
+        !isTabsPlusCircleStable && !isThreeSlotDynamic
+
+    // We only need animated weights for the dynamic layouts
+    val useThreeSlot = isThreeSlotDynamic && !navExpanded
+
+    val navWeightTarget = when {
+        isProfile    -> 1f
+        useThreeSlot -> 0.9f
+        else         -> 3f
     }
-    val topRowHeight = TOP_ROW_H
-    val bottomRowHeight = BOTTOM_ROW_H
-    val circleSize = if (useThreeSlot) COLLAPSED_ROW_H else BOTTOM_ROW_H // nav icon (collapsed) & +
+
+    val searchWeightTarget =
+        if (useThreeSlot || (hasSearch && isTabsOnlyOrTabsPlusPill)) 4.2f else 0f
+
+    val addWeightTarget =
+        if (isThreeSlotDynamic && hasAdd) 0.9f else 0f
+
+    val navW by animateFloatAsState(
+        targetValue = navWeightTarget,
+        animationSpec = tween(
+            durationMillis = 320,
+            easing = FastOutSlowInEasing
+        ),
+        label = "navW"
+    )
+
+    val searchW by animateFloatAsState(
+        targetValue = searchWeightTarget,
+        animationSpec = tween(
+            durationMillis = 320,
+            easing = FastOutSlowInEasing
+        ),
+        label = "searchW"
+    )
+
+    val addW by animateFloatAsState(
+        targetValue = addWeightTarget,
+        animationSpec = tween(
+            durationMillis = 320,
+            easing = FastOutSlowInEasing
+        ),
+        label = "addW"
+    )
+
+    // Two-row header (only for dynamic search-pill layouts)
+    val isTwoRowExpanded = hasSearch &&
+            navExpanded &&
+            !nonPrivEvents &&
+            !isMembers &&
+            !isTabsPlusCircleStable
+
+    val rowHeight: Dp = when {
+        isProfile              -> BOTTOM_ROW_H
+        isMiddle && !hasSearch -> BOTTOM_ROW_H
+        useThreeSlot           -> COLLAPSED_ROW_H
+        else                   -> BOTTOM_ROW_H
+    }
+    val barHeight =
+        if (isTwoRowExpanded) (TOP_ROW_H + GAP_H + BOTTOM_ROW_H + 16.dp)
+        else (rowHeight + 16.dp)
+
+    val navBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val extraLift = 12.dp
+    val totalHeight = barHeight + navBarInset + extraLift
+
+    val gradientExtraHeight = 20.dp
+
+    var lastCollapseTick by remember { mutableStateOf(0) }
+
+    LaunchedEffect(selected) {
+        // Any time we switch to a new top-level screen,
+        // start with the tabs expanded.
+        navExpanded = true
+        lastCollapseTick = scrollCollapseTick
+    }
+
+    LaunchedEffect(scrollCollapseTick, isMembers) {
+        if (
+            scrollCollapseTick > lastCollapseTick &&
+            (isTwoRowExpanded || (isMembers && navExpanded))
+        ) {
+            // Events: collapse header
+            // Members: collapse tabs → expand search pill
+            navExpanded = false
+            lastCollapseTick = scrollCollapseTick
+        }
+    }
+
+    LaunchedEffect(totalHeight) {
+        onHeightChanged(totalHeight)
+    }
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(if (isTwoRowExpanded) (topRowHeight + GAP_H + bottomRowHeight + 16.dp) else (rowHeight + 16.dp)),
+            .height(totalHeight),
         contentAlignment = Alignment.BottomCenter
     ) {
-        Column(
+        // background gradient behind nav
+        Box(
             modifier = Modifier
+                .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(GAP_H),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .height(totalHeight + gradientExtraHeight)
+                .zIndex(0f)
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            Color.Transparent,
+                            Color.Black.copy(alpha = 0.75f)
+                        )
+                    )
+                )
+        )
+
+        // foreground nav container
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .padding(bottom = navBarInset + extraLift)
+                .height(totalHeight)
         ) {
-            // TOP ROW: only when expanded search is present
-            if (isTwoRowExpanded) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(GAP_H),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                // Top search pill row for dynamic layouts only
+                if (isTwoRowExpanded) {
+                    Row(
+                        modifier = Modifier
+                            .widthIn(max = 640.dp)
+                            .fillMaxWidth(0.90f),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        GlassPill(height = TOP_ROW_H, modifier = Modifier.fillMaxWidth()) {
+                            SearchStub(placeholder = "Search…", onClick = onSearchClick)
+                        }
+                    }
+                }
+
+                // Main nav row
                 Row(
                     modifier = Modifier
                         .widthIn(max = 640.dp)
-                        .fillMaxWidth(0.94f),
+                        .fillMaxWidth(0.90f),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    GlassPill(
-                        height = topRowHeight,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        SearchStub(placeholder = "Search…")
-                    }
-                }
-            }
+                    when {
+                        // ─────────────────────────────────────
+                        // MEMBERS LAYOUT (animated)
+                        // ─────────────────────────────────────
+                        isMembers -> {
+                            val tabsExpanded = navExpanded
 
-            // BOTTOM (or single) ROW — only separate bubbles, no tray
-            Row(
-                modifier = Modifier
-                    .widthIn(max = 640.dp)
-                    .fillMaxWidth(0.94f),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                if (isProfile) {
-                    // Centered nav pill only
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(bottomRowHeight),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        NavPill(
-                            height = bottomRowHeight,
-                            selected = selected,
-                            expanded = true,
-                            onSelect = onSelect,
-                            onToggleExpand = {}
-                        )
-                    }
-                } else {
-                    // NAV on the left
-                    if (navW > 0f) {
-                        Row(
-                            modifier = Modifier
-                                .weight(navW)
-                                .height(rowHeight),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            NavPill(
-                                height = if (useThreeSlot) circleSize else bottomRowHeight,
-                                selected = selected,
-                                expanded = !useThreeSlot, // collapsed when three-slot
-                                onSelect = onSelect,
-                                onToggleExpand = { if (hasSearch) navExpanded = !navExpanded }
-                            )
-                        }
-                    }
+                            AnimatedContent(
+                                targetState = tabsExpanded,
+                                transitionSpec = {
+                                    fadeIn(
+                                        animationSpec = tween(
+                                            durationMillis = 320,
+                                            easing = FastOutSlowInEasing
+                                        )
+                                    ) togetherWith fadeOut(
+                                        animationSpec = tween(
+                                            durationMillis = 320,
+                                            easing = FastOutSlowInEasing
+                                        )
+                                    )
+                                },
+                                label = "MembersNavTransition",
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(BOTTOM_ROW_H)
+                            ) { expanded ->
+                                Row(
+                                    modifier = Modifier.fillMaxSize(),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    if (!expanded) {
+                                        // DEFAULT: tabs collapsed to circle, search pill expanded
+                                        NavPill(
+                                            height = BOTTOM_ROW_H,
+                                            selected = selected,
+                                            expanded = false,
+                                            onSelect = onSelect,
+                                            onToggleExpand = { navExpanded = true }, // expand tabs when tapped
+                                            middleRoute = middleRoute,
+                                            middleLabel = middleLabel,
+                                            middleIcon = middleIcon
+                                        )
 
-                    // SEARCH in the middle (collapsed mode)
-                    if (searchW > 0f) {
-                        Row(
-                            modifier = Modifier
-                                .weight(searchW)
-                                .height(COLLAPSED_ROW_H),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            GlassPill(
-                                height = COLLAPSED_ROW_H,
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                SearchStub(placeholder = "Search…")
+                                        Spacer(Modifier.width(12.dp))
+
+                                        GlassPill(
+                                            height = BOTTOM_ROW_H,
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            SearchStub(
+                                                placeholder = "Search members…",
+                                                onClick = onSearchClick
+                                            )
+                                        }
+                                    } else {
+                                        // TABS EXPANDED, SEARCH COLLAPSED TO CIRCLE
+                                        Row(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .height(BOTTOM_ROW_H),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            NavPill(
+                                                height = BOTTOM_ROW_H,
+                                                selected = selected,
+                                                expanded = true,
+                                                onSelect = onSelect,
+                                                onToggleExpand = { navExpanded = false },  // collapse back
+                                                middleRoute = middleRoute,
+                                                middleLabel = middleLabel,
+                                                middleIcon = middleIcon
+                                            )
+                                        }
+
+                                        Spacer(Modifier.width(12.dp))
+
+                                        GlassCircle(
+                                            size = BOTTOM_ROW_H,
+                                            onClick = onSearchClick
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Filled.Search,
+                                                contentDescription = "Search members",
+                                                tint = HMColors.Dark.Primary500
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
-                    }
 
-                    // ADD on the right
-                    if (addW > 0f) {
-                        Row(
-                            modifier = Modifier
-                                .weight(addW)
-                                .height(rowHeight),
-                            horizontalArrangement = Arrangement.End,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            AddCircle(onClick = onAddClick, size = circleSize)
+                        isThreeSlotDynamic && isTwoRowExpanded -> {
+                            Row(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(BOTTOM_ROW_H),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                NavPill(
+                                    height = BOTTOM_ROW_H,
+                                    selected = selected,
+                                    expanded = true,
+                                    onSelect = onSelect,
+                                    onToggleExpand = {},
+                                    middleRoute = middleRoute,
+                                    middleLabel = middleLabel,
+                                    middleIcon = middleIcon
+                                )
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            AddCircle(
+                                onClick = onAddClick,
+                                size = BOTTOM_ROW_H
+                            )
+                        }
+
+                        // ─────────────────────────────────────────────
+                        // 1) TABS + CIRCLE (stable archetype)
+                        // ─────────────────────────────────────────────
+                        isTabsPlusCircleStable -> {
+                            Row(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(BOTTOM_ROW_H),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                NavPill(
+                                    height = BOTTOM_ROW_H,
+                                    selected = selected,
+                                    expanded = true,          // always expanded in this archetype
+                                    onSelect = onSelect,
+                                    onToggleExpand = {},
+                                    middleRoute = middleRoute,
+                                    middleLabel = middleLabel,
+                                    middleIcon = middleIcon
+                                )
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            GlassCircle(
+                                size = BOTTOM_ROW_H,
+                                onClick = onSearchClick.takeIf { hasSearch } ?: onAddClick
+                            ) {
+                                if (hasSearch) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Search,
+                                        contentDescription = "Search",
+                                        tint = HMColors.Dark.Primary500
+                                    )
+                                } else {
+                                    Text(
+                                        "+",
+                                        color = Color.White,
+                                        style = MaterialTheme.typography.titleMedium
+                                    )
+                                }
+                            }
+                        }
+
+                        // ─────────────────────────────────────────────
+                        // 2) THREE SLOT DYNAMIC (single-row)
+                        //     tabs + search pill + "+"
+                        // ─────────────────────────────────────────────
+                        isThreeSlotDynamic -> {
+                            if (navW > 0f) {
+                                Row(
+                                    modifier = Modifier
+                                        .weight(navW)
+                                        .height(if (useThreeSlot) COLLAPSED_ROW_H else BOTTOM_ROW_H),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    NavPill(
+                                        height = if (useThreeSlot) COLLAPSED_ROW_H else BOTTOM_ROW_H,
+                                        selected = selected,
+                                        expanded = !useThreeSlot,
+                                        onSelect = onSelect,
+                                        onToggleExpand = { if (hasSearch) navExpanded = !navExpanded },
+                                        middleRoute = middleRoute,
+                                        middleLabel = middleLabel,
+                                        middleIcon = middleIcon
+                                    )
+                                }
+                            }
+                            if (searchW > 0f) {
+                                Row(
+                                    modifier = Modifier
+                                        .weight(searchW)
+                                        .height(COLLAPSED_ROW_H),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    GlassPill(
+                                        height = COLLAPSED_ROW_H,
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        SearchStub(
+                                            placeholder = "Search…",
+                                            onClick = onSearchClick
+                                        )
+                                    }
+                                }
+                            }
+                            if (addW > 0f) {
+                                Row(
+                                    modifier = Modifier
+                                        .weight(addW)
+                                        .height(if (useThreeSlot) COLLAPSED_ROW_H else BOTTOM_ROW_H),
+                                    horizontalArrangement = Arrangement.End,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    AddCircle(
+                                        onClick = onAddClick,
+                                        size = if (useThreeSlot) COLLAPSED_ROW_H else BOTTOM_ROW_H
+                                    )
+                                }
+                            }
+                        }
+
+                        // ─────────────────────────────────────────────
+                        // 3) TABS ONLY or TABS + SEARCH
+                        // ─────────────────────────────────────────────
+                        else -> {
+                            if (navW > 0f) {
+                                Row(
+                                    modifier = Modifier
+                                        .weight(navW)
+                                        .height(rowHeight),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    NavPill(
+                                        height = if (useThreeSlot) COLLAPSED_ROW_H else BOTTOM_ROW_H,
+                                        selected = selected,
+                                        expanded = !useThreeSlot,
+                                        onSelect = onSelect,
+                                        onToggleExpand = { if (hasSearch) navExpanded = !navExpanded },
+                                        middleRoute = middleRoute,
+                                        middleLabel = middleLabel,
+                                        middleIcon = middleIcon,
+                                        centerTabs = !hasSearch
+                                    )
+                                }
+                            }
+                            if (hasSearch && searchW > 0f) {
+                                Row(
+                                    modifier = Modifier
+                                        .weight(searchW)
+                                        .height(COLLAPSED_ROW_H),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    GlassPill(
+                                        height = COLLAPSED_ROW_H,
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        SearchStub(
+                                            placeholder = "Search…",
+                                            onClick = onSearchClick
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -330,12 +895,13 @@ private fun GlassPill(
     content: @Composable RowScope.() -> Unit
 ) {
     Surface(
-        color = HMColors.Dark.Bg100.copy(alpha = 0.65f),
+        color = Color.Transparent,                // let liquidGlass handle tint
         shape = MaterialTheme.shapes.extraLarge,
         tonalElevation = 0.dp,
-        shadowElevation = 10.dp,
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f)),
-        modifier = modifier.height(height)
+        shadowElevation = 16.dp,
+        modifier = modifier
+            .height(height)
+            .liquidGlass(cornerRadius = 999.dp)   // very rounded pill
     ) {
         Row(
             modifier = Modifier
@@ -355,13 +921,13 @@ private fun GlassCircle(
     content: @Composable BoxScope.() -> Unit
 ) {
     Surface(
-        color = HMColors.Dark.Bg100.copy(alpha = 0.65f),
+        color = Color.Transparent,
         shape = CircleShape,
         tonalElevation = 0.dp,
-        shadowElevation = 10.dp,
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f)),
+        shadowElevation = 18.dp,
         modifier = Modifier
             .size(size)
+            .liquidGlass(cornerRadius = size / 2f)   // full circle “glass”
             .clip(CircleShape)
             .clickable { onClick() }
     ) {
@@ -377,14 +943,18 @@ private fun NavPill(
     selected: String,
     expanded: Boolean,
     onSelect: (String) -> Unit,
-    onToggleExpand: () -> Unit
+    onToggleExpand: () -> Unit,
+    middleRoute: String,
+    middleLabel: String,
+    middleIcon: ImageVector,
+    centerTabs: Boolean = false   // 👈 NEW
 ) {
     if (!expanded) {
         // Collapsed: round icon only (no label) — same size as +
         val (label, icon) = when (selected) {
             Route.Events.path   -> "Events"   to Icons.Filled.Event
-            Route.Tasks.path    -> "Tasks"    to Icons.Filled.Task
-            Route.Messages.path -> "Messages" to Icons.Filled.Message
+            middleRoute         -> middleLabel to middleIcon
+            Route.Messages.path -> "Chats" to Icons.Filled.Message
             else                -> "Profile"  to Icons.Filled.Person
         }
         GlassCircle(size = height, onClick = onToggleExpand) {
@@ -397,13 +967,17 @@ private fun NavPill(
     GlassPill(height = height) {
         val items = listOf(
             Triple(Route.Events.path,   "Events",   Icons.Filled.Event),
-            Triple(Route.Tasks.path,    "Tasks",    Icons.Filled.Task),
-            Triple(Route.Messages.path, "Messages", Icons.Filled.Message),
+            Triple(middleRoute,         middleLabel, middleIcon),
+            Triple(Route.Messages.path, "Chats", Icons.Filled.Message),
             Triple(Route.Profile.path,  "Profile",  Icons.Filled.Person),
         )
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(18.dp),
+            horizontalArrangement = if (centerTabs) {
+                Arrangement.SpaceEvenly
+            } else {
+                Arrangement.spacedBy(18.dp)
+            },
             verticalAlignment = Alignment.CenterVertically
         ) {
             items.forEach { (route, label, icon) ->
@@ -426,133 +1000,29 @@ private fun NavPill(
 }
 
 /* ---------- SEARCH ---------- */
-
 @Composable
-private fun SearchStub(placeholder: String) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+private fun SearchStub(placeholder: String, onClick: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() }      // 🔽 clickable
+            .padding(vertical = 4.dp)
+    ) {
         Icon(Icons.Filled.Search, contentDescription = "Search", tint = HMColors.Dark.Text900)
         Spacer(Modifier.width(6.dp))
         Text(placeholder, color = HMColors.Dark.Text900, style = MaterialTheme.typography.bodySmall)
     }
 }
-
 /* ---------- ADD ---------- */
 
 @Composable
 private fun AddCircle(onClick: () -> Unit, size: Dp) {
-    Surface(
-        color = HMColors.Dark.Primary500,
-        shape = CircleShape,
-        tonalElevation = 0.dp,
-        shadowElevation = 12.dp,
-        modifier = Modifier
-            .size(size)
-            .clip(CircleShape)
-            .clickable { onClick() }
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Text("+", color = Color.White, style = MaterialTheme.typography.titleMedium)
-        }
-    }
-}
-
-@Composable
-private fun PlaceholderScreen(title: String) {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    GlassCircle(size = size, onClick = onClick) {
         Text(
-            text = "$title — TODO",
-            style = MaterialTheme.typography.titleMedium.copy(color = HMColors.Dark.Text900)
+            "+",
+            color = HMColors.Dark.Accent500,
+            style = MaterialTheme.typography.titleLarge
         )
-    }
-}
-
-@Composable
-private fun FloatingNavBar(
-    selected: String,
-    onSelect: (String) -> Unit,
-    onAddClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    containerColor: Color = HMColors.Dark.Bg200.copy(alpha = 0.95f),
-    shape: Shape = MaterialTheme.shapes.extraLarge
-) {
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(96.dp),
-        contentAlignment = Alignment.BottomCenter
-    ) {
-
-        Surface(
-            color = containerColor,
-            shape = shape,
-            tonalElevation = 6.dp,
-            shadowElevation = 10.dp,
-            modifier = Modifier
-                .zIndex(1f)
-                .widthIn(max = 560.dp)
-                .fillMaxWidth(0.92f)
-                .height(64.dp)
-        ) {
-            Row(
-                Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                NavItem(Icons.Filled.Event, "Events", selected == Route.Events.path) {
-                    onSelect(Route.Events.path)
-                }
-                NavItem(Icons.Filled.Task, "Tasks", selected == Route.Tasks.path) {
-                    onSelect(Route.Tasks.path)
-                }
-
-                Spacer(Modifier.width(72.dp)) // reserve full FAB width
-
-                NavItem(Icons.Filled.Message, "Messages", selected == Route.Messages.path) {
-                    onSelect(Route.Messages.path)
-                }
-                NavItem(Icons.Filled.Person, "Profile", selected == Route.Profile.path) {
-                    onSelect(Route.Profile.path)
-                }
-            }
-        }
-
-        FloatingActionButton(
-            onClick = onAddClick,
-            containerColor = HMColors.Dark.Primary500,
-            contentColor = Color.White,
-            shape = CircleShape,
-            elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 0.dp),
-            modifier = Modifier
-                .zIndex(2f)
-                .size(62.dp)
-                .offset(y = (-0).dp)
-                .shadow(12.dp, CircleShape)
-                .align(Alignment.BottomCenter)
-        ) {
-            Text("+", style = MaterialTheme.typography.headlineMedium)
-        }
-    }
-}
-
-@Composable
-private fun NavItem(
-    icon: ImageVector,
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit
-) {
-    val contentColor = if (selected) HMColors.Dark.Primary500 else HMColors.Dark.Text900
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier
-            .widthIn(min = 64.dp)
-            .clip(MaterialTheme.shapes.medium)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 8.dp)
-    ) {
-        Icon(icon, contentDescription = label, tint = contentColor)
-        Text(label, color = contentColor, style = MaterialTheme.typography.labelSmall)
     }
 }

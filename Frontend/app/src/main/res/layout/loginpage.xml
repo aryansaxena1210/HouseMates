@@ -32,45 +32,50 @@
 
     <com.google.android.material.textfield.TextInputLayout
         android:id="@+id/emailLayout"
-        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.Dense"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         app:boxBackgroundMode="outline"
-        app:boxStrokeColor="@color/purple_500"
+        app:boxStrokeColor="@color/ti_stroke"
+        app:hintTextColor="@color/ti_stroke"
         app:layout_constraintTop_toBottomOf="@id/title"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         android:layout_marginTop="24dp">
+
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/editTextTextEmailAddress"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
             android:hint="Email"
             android:inputType="textEmailAddress"
             android:textColor="@android:color/white"
-            android:textColorHint="#B3FFFFFF"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"/>
+            android:textColorHint="@android:color/white"/>
     </com.google.android.material.textfield.TextInputLayout>
 
     <com.google.android.material.textfield.TextInputLayout
         android:id="@+id/passwordLayout"
-        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.Dense"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         app:boxBackgroundMode="outline"
-        app:boxStrokeColor="@color/purple_500"
+        app:boxStrokeColor="@color/ti_stroke"
+        app:hintTextColor="@color/ti_stroke"
         app:passwordToggleEnabled="true"
+        app:endIconTint="@color/purple_light"
         app:layout_constraintTop_toBottomOf="@id/emailLayout"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         android:layout_marginTop="16dp">
+
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/editTextTextPassword"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
             android:hint="Password"
             android:inputType="textPassword"
             android:textColor="@android:color/white"
-            android:textColorHint="#B3FFFFFF"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"/>
+            android:textColorHint="@android:color/white"/>
     </com.google.android.material.textfield.TextInputLayout>
 
     <Button
