@@ -69,6 +69,7 @@ import androidx.compose.material3.Divider
 import kotlinx.coroutines.delay
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
@@ -1025,9 +1026,25 @@ private fun EventSearchSheet(
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
-                label = { Text("Type to search") },
+                label = {
+                    Text(
+                        "Type to search",
+                        color = HMColors.Dark.Text950   // label text light
+                    )
+                },
                 singleLine = true,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedTextColor = HMColors.Dark.Text950,        // typing color (focused)
+                    unfocusedTextColor = HMColors.Dark.Text950,      // typing color (unfocused)
+                    focusedBorderColor = HMColors.Dark.Accent500,    // lighter purple when active
+                    unfocusedBorderColor = HMColors.Dark.Bg200,      // subtle border when idle
+                    cursorColor = HMColors.Dark.Accent500,
+                    focusedLabelColor = HMColors.Dark.Accent500,
+                    unfocusedLabelColor = HMColors.Dark.Text900,
+                    focusedContainerColor = Color.Transparent,
+                    unfocusedContainerColor = Color.Transparent
+                )
             )
 
             val results = remember(query, vm.allEvents) {

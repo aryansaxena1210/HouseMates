@@ -218,9 +218,25 @@ private fun ChannelSearchSheet(
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
-                label = { Text("Type to search") },
+                label = {
+                    Text(
+                        "Type to search",
+                        color = HMColors.Dark.Text950
+                    )
+                },
                 singleLine = true,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedTextColor = HMColors.Dark.Text950,        // input text (focused)
+                    unfocusedTextColor = HMColors.Dark.Text950,      // input text (unfocused)
+                    focusedBorderColor = HMColors.Dark.Accent500,    // lighter purple when active
+                    unfocusedBorderColor = HMColors.Dark.Bg200,      // subtle border when idle
+                    cursorColor = HMColors.Dark.Accent500,
+                    focusedLabelColor = HMColors.Dark.Accent500,
+                    unfocusedLabelColor = HMColors.Dark.Text900,
+                    focusedContainerColor = Color.Transparent,
+                    unfocusedContainerColor = Color.Transparent
+                )
             )
 
             val results = remember(query, channels) {
