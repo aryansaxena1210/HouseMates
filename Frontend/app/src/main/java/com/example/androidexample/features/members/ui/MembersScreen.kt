@@ -24,6 +24,8 @@ import com.example.androidexample.app.NavAction
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.collectLatest
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.IconButton
 
 
 data class MemberUi(
@@ -132,15 +134,22 @@ fun MembersScreen(
                         focusedPlaceholderColor = HMColors.Dark.Text900,
                         unfocusedPlaceholderColor = HMColors.Dark.Text900
                     ),
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Filled.Person,
+                            contentDescription = "Members",
+                            tint = HMColors.Dark.Text900
+                        )
+                    },
                     trailingIcon = {
-                        if (searchQuery.isNotBlank()) {
-                            TextButton(onClick = { searchQuery = "" }) {
-                                Text("Clear", color = HMColors.Dark.Text900)
-                            }
-                        } else {
+                        IconButton(onClick = {
+                            // close search mode + clear query
+                            searchQuery = ""
+                            showSearch = false
+                        }) {
                             Icon(
-                                imageVector = Icons.Filled.Person,
-                                contentDescription = null,
+                                imageVector = Icons.Filled.Close,
+                                contentDescription = "Close search",
                                 tint = HMColors.Dark.Text900
                             )
                         }

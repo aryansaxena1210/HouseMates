@@ -62,6 +62,13 @@ import com.example.androidexample.features.members.ui.MemberTasksScreen
 import android.os.Build
 import androidx.compose.ui.graphics.RenderEffect
 import androidx.compose.ui.graphics.TileMode
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
 
 sealed interface NavAction {
     data object OpenEventCreate : NavAction
@@ -468,9 +475,32 @@ private fun DynamicNavBar(
     val addWeightTarget =
         if (isThreeSlotDynamic && hasAdd) 0.9f else 0f
 
-    val navW    by animateFloatAsState(navWeightTarget,    label = "navW")
-    val searchW by animateFloatAsState(searchWeightTarget, label = "searchW")
-    val addW    by animateFloatAsState(addWeightTarget,    label = "addW")
+    val navW by animateFloatAsState(
+        targetValue = navWeightTarget,
+        animationSpec = tween(
+            durationMillis = 320,
+            easing = FastOutSlowInEasing
+        ),
+        label = "navW"
+    )
+
+    val searchW by animateFloatAsState(
+        targetValue = searchWeightTarget,
+        animationSpec = tween(
+            durationMillis = 320,
+            easing = FastOutSlowInEasing
+        ),
+        label = "searchW"
+    )
+
+    val addW by animateFloatAsState(
+        targetValue = addWeightTarget,
+        animationSpec = tween(
+            durationMillis = 320,
+            easing = FastOutSlowInEasing
+        ),
+        label = "addW"
+    )
 
     // Two-row header (only for dynamic search-pill layouts)
     val isTwoRowExpanded = hasSearch &&
@@ -549,7 +579,7 @@ private fun DynamicNavBar(
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .padding(bottom = navBarInset + extraLift)
-                .height(barHeight)
+                .height(totalHeight)
         ) {
             Column(
                 modifier = Modifier
@@ -581,74 +611,91 @@ private fun DynamicNavBar(
                 ) {
                     when {
                         // ─────────────────────────────────────
-                        // MEMBERS LAYOUT
+                        // MEMBERS LAYOUT (animated)
                         // ─────────────────────────────────────
                         isMembers -> {
                             val tabsExpanded = navExpanded
 
-                            Row(
+                            AnimatedContent(
+                                targetState = tabsExpanded,
+                                transitionSpec = {
+                                    fadeIn(
+                                        animationSpec = tween(
+                                            durationMillis = 320,
+                                            easing = FastOutSlowInEasing
+                                        )
+                                    ) togetherWith fadeOut(
+                                        animationSpec = tween(
+                                            durationMillis = 320,
+                                            easing = FastOutSlowInEasing
+                                        )
+                                    )
+                                },
+                                label = "MembersNavTransition",
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(BOTTOM_ROW_H),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                if (!tabsExpanded) {
-                                    // DEFAULT: tabs collapsed to circle, search pill expanded
-                                    // Circle: Members icon (current selected tab)
-                                    NavPill(
-                                        height = BOTTOM_ROW_H,
-                                        selected = selected,
-                                        expanded = false,
-                                        onSelect = onSelect,
-                                        onToggleExpand = { navExpanded = true }, // expand tabs when tapped
-                                        middleRoute = middleRoute,
-                                        middleLabel = middleLabel,
-                                        middleIcon = middleIcon
-                                    )
-
-                                    Spacer(Modifier.width(12.dp))
-
-                                    // Wide search pill – same width as expanded tabs area
-                                    GlassPill(
-                                        height = BOTTOM_ROW_H,
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        SearchStub(
-                                            placeholder = "Search members…",
-                                            onClick = onSearchClick
-                                        )
-                                    }
-                                } else {
-                                    // TABS EXPANDED, SEARCH COLLAPSED TO CIRCLE
-                                    Row(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .height(BOTTOM_ROW_H),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
+                                    .height(BOTTOM_ROW_H)
+                            ) { expanded ->
+                                Row(
+                                    modifier = Modifier.fillMaxSize(),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    if (!expanded) {
+                                        // DEFAULT: tabs collapsed to circle, search pill expanded
                                         NavPill(
                                             height = BOTTOM_ROW_H,
                                             selected = selected,
-                                            expanded = true,
+                                            expanded = false,
                                             onSelect = onSelect,
-                                            onToggleExpand = { navExpanded = false },  // collapse back
+                                            onToggleExpand = { navExpanded = true }, // expand tabs when tapped
                                             middleRoute = middleRoute,
                                             middleLabel = middleLabel,
                                             middleIcon = middleIcon
                                         )
-                                    }
 
-                                    Spacer(Modifier.width(12.dp))
+                                        Spacer(Modifier.width(12.dp))
 
-                                    GlassCircle(
-                                        size = BOTTOM_ROW_H,
-                                        onClick = onSearchClick
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Filled.Search,
-                                            contentDescription = "Search members",
-                                            tint = HMColors.Dark.Primary500
-                                        )
+                                        GlassPill(
+                                            height = BOTTOM_ROW_H,
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            SearchStub(
+                                                placeholder = "Search members…",
+                                                onClick = onSearchClick
+                                            )
+                                        }
+                                    } else {
+                                        // TABS EXPANDED, SEARCH COLLAPSED TO CIRCLE
+                                        Row(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .height(BOTTOM_ROW_H),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            NavPill(
+                                                height = BOTTOM_ROW_H,
+                                                selected = selected,
+                                                expanded = true,
+                                                onSelect = onSelect,
+                                                onToggleExpand = { navExpanded = false },  // collapse back
+                                                middleRoute = middleRoute,
+                                                middleLabel = middleLabel,
+                                                middleIcon = middleIcon
+                                            )
+                                        }
+
+                                        Spacer(Modifier.width(12.dp))
+
+                                        GlassCircle(
+                                            size = BOTTOM_ROW_H,
+                                            onClick = onSearchClick
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Filled.Search,
+                                                contentDescription = "Search members",
+                                                tint = HMColors.Dark.Primary500
+                                            )
+                                        }
                                     }
                                 }
                             }
