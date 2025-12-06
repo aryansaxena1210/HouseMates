@@ -106,7 +106,7 @@ class ChatViewModel(private val userId: Long) : ViewModel() {
             val local = Message(
             senderId = userId,
                 senderName = null,
-            content = text,gi
+            content = text,
             timestamp = LocalDateTime.now().toString()
             )
         val flow = messagesByChannel.getOrPut(channelId) { MutableStateFlow(emptyList()) }
