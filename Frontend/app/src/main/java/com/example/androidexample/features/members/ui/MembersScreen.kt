@@ -255,35 +255,32 @@ private fun MemberCard(
                     maxLines = 1
                 )
 
-                val rawRole = (member.roles.firstOrNull() ?: "MEMBER").uppercase()
-                val isPrivileged = rawRole == "ADMIN" || rawRole == "OWNER"
-                val displayRole = when (rawRole) {
-                    "OWNER" -> "PRESIDENT"   // backend OWNER -> UI PRESIDENT
-                    else    -> rawRole
-                }
+
+                val uiRole = (member.roles.firstOrNull() ?: "MEMBER").uppercase()
+                val isPrivileged = uiRole == "PRESIDENT" || uiRole == "ADMIN"
 
                 if (isPrivileged) {
                     Surface(
                         color = HMColors.Dark.Primary500,
-                        shape = MaterialTheme.shapes.large
+                        shape = MaterialTheme.shapes.large,
+                        modifier = Modifier.padding(top = 4.dp)
                     ) {
                         Text(
-                            text = displayRole,
-                            style = MaterialTheme.typography.labelSmall.copy(
+                            text = uiRole,
+                            style = MaterialTheme.typography.bodySmall.copy(
                                 color = HMColors.Dark.Text50,
                                 fontWeight = FontWeight.SemiBold
                             ),
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                            maxLines = 1
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                         )
                     }
                 } else {
                     Text(
-                        text = displayRole,
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            color = HMColors.Dark.Text900
+                        text = uiRole,
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            color = HMColors.Dark.Text950
                         ),
-                        maxLines = 1
+                        modifier = Modifier.padding(top = 4.dp)
                     )
                 }
             }

@@ -48,10 +48,17 @@ class MembersViewModel : ViewModel() {
                 val house = resp.body()!!
                 val members = (house.users ?: emptyList())
                     .map { u ->
+                        val backendRole = (u.role ?: "MEMBER").uppercase()
+                        val uiRole = when (backendRole) {
+                            "PRESIDENT" -> "PRESIDENT"
+                            "MANAGER"   -> "ADMIN"   // MANAGER in DB → ADMIN in UI
+                            else        -> "MEMBER"
+                        }
+
                         MemberUi(
                             id   = u.id ?: -1L,
                             name = u.name ?: (u.email ?: "Unknown"),
-                            roles = listOf((u.role ?: "MEMBER").uppercase()),
+                            roles = listOf(uiRole),
                             email = u.email
                         )
                     }

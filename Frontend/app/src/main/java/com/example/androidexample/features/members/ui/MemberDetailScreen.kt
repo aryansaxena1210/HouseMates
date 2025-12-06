@@ -240,35 +240,36 @@ private fun HeaderSection(user: UserDto?) {
             )
         )
 
-        val rawRole = (user?.role ?: "MEMBER").uppercase()
-        val isPrivileged = rawRole == "ADMIN" || rawRole == "OWNER"
-        val displayRole = when (rawRole) {
-            "OWNER" -> "PRESIDENT"
-            else    -> rawRole
+        val backendRole = (user?.role ?: "MEMBER").uppercase()
+        val uiRole = when (backendRole) {
+            "PRESIDENT" -> "PRESIDENT"
+            "MANAGER"   -> "ADMIN"   // backend MANAGER → UI ADMIN
+            else        -> "MEMBER"
         }
+        val isPrivileged = uiRole == "PRESIDENT" || uiRole == "ADMIN"
 
         if (isPrivileged) {
             Surface(
                 color = HMColors.Dark.Primary500,
-                shape = MaterialTheme.shapes.large,
-                modifier = Modifier.padding(top = 4.dp)
+                shape = MaterialTheme.shapes.large
             ) {
                 Text(
-                    text = displayRole,
-                    style = MaterialTheme.typography.bodySmall.copy(
+                    text = uiRole,
+                    style = MaterialTheme.typography.labelSmall.copy(
                         color = HMColors.Dark.Text50,
                         fontWeight = FontWeight.SemiBold
                     ),
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                    maxLines = 1
                 )
             }
         } else {
             Text(
-                text = displayRole,
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    color = HMColors.Dark.Text950
+                text = uiRole,
+                style = MaterialTheme.typography.bodySmall.copy(
+                    color = HMColors.Dark.Text900
                 ),
-                modifier = Modifier.padding(top = 4.dp)
+                maxLines = 1
             )
         }
 
@@ -401,7 +402,11 @@ private fun EditUserSection(
     var role by remember {
         mutableStateOf(
             (user?.role ?: "MEMBER").uppercase().let {
-                if (it == "OWNER") "PRESIDENT" else it
+                when (it) {
+                    "PRESIDENT" -> "PRESIDENT"
+                    "MANAGER"   -> "ADMIN"   // backend MANAGER → UI ADMIN
+                    else        -> "MEMBER"
+                }
             }
         )
     }
@@ -478,8 +483,9 @@ private fun EditUserSection(
             Button(
                 onClick = {
                     val backendRole = when (role) {
-                        "PRESIDENT" -> "OWNER"
-                        else        -> role
+                        "ADMIN"     -> "MANAGER"   // UI ADMIN → backend MANAGER
+                        "PRESIDENT" -> "PRESIDENT"
+                        else        -> "MEMBER"
                     }
                     onUpdate(
                         null,
