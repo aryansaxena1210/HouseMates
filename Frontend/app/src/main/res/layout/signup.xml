@@ -35,69 +35,66 @@
 
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/nameLayout"
-            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+            style="@style/HMTextInputLayout"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             app:boxBackgroundMode="outline"
-            app:boxStrokeColor="@color/ti_stroke"
-            app:hintTextColor="@color/ti_stroke"
             app:layout_constraintTop_toBottomOf="@id/title"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             android:layout_marginTop="24dp">
+
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/editTextName"
                 android:hint="Name"
                 android:inputType="textPersonName"
                 android:textColor="@android:color/white"
-                android:textColorHint="#B3FFFFFF"
+                android:textColorHint="@color/ti_hint"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"/>
+                android:layout_height="wrap_content" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/emailLayout"
-            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+            style="@style/HMTextInputLayout"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             app:boxBackgroundMode="outline"
-            app:boxStrokeColor="@color/ti_stroke"
-            app:hintTextColor="@color/ti_stroke"
             app:layout_constraintTop_toBottomOf="@id/nameLayout"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             android:layout_marginTop="16dp">
+
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/editTextEmail"
                 android:hint="Email"
                 android:inputType="textEmailAddress"
                 android:textColor="@android:color/white"
-                android:textColorHint="#B3FFFFFF"
+                android:textColorHint="@color/ti_hint"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"/>
+                android:layout_height="wrap_content" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/passwordLayout"
-            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+            style="@style/HMTextInputLayout"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             app:boxBackgroundMode="outline"
-            app:boxStrokeColor="@color/ti_stroke"
-            app:hintTextColor="@color/ti_stroke"
             app:passwordToggleEnabled="true"
             app:layout_constraintTop_toBottomOf="@id/emailLayout"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             android:layout_marginTop="16dp">
+
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/editTextPassword"
                 android:hint="Password"
                 android:inputType="textPassword"
                 android:textColor="@android:color/white"
-                android:textColorHint="#B3FFFFFF"
+                android:textColorHint="@color/ti_hint"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"/>
+                android:layout_height="wrap_content" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <TextView
@@ -116,10 +113,11 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:popupBackground="@color/white"
+            android:theme="@style/ThemeOverlay.MaterialComponents"
             app:layout_constraintTop_toBottomOf="@id/houseLabel"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
-            android:layout_marginTop="8dp"/>
+            android:layout_marginTop="8dp" />
 
         <Button
             android:id="@+id/btnCreateHouse"
