@@ -444,16 +444,8 @@ private fun DynamicNavBar(
     val BOTTOM_ROW_H     = 58.dp   // full nav row
     val COLLAPSED_ROW_H  = 46.dp   // collapsed nav height
 
-    // Collapsible nav cluster
-    var navExpanded by remember { mutableStateOf(isProfile || isMiddle) }
-
-    LaunchedEffect(selected, nonPrivEvents, isMembers) {
-        navExpanded = when {
-            nonPrivEvents -> true               // non-priv Events → full tabs
-            isMembers     -> false              // Members default: tabs collapsed, search expanded
-            else          -> isProfile || isMiddle
-        }
-    }
+// Collapsible nav cluster – start expanded whenever we first show the bar
+    var navExpanded by remember { mutableStateOf(true) }
 
     // ─────────────────────────────────────────────────────────────
     //  Define layout archetypes
@@ -542,10 +534,10 @@ private fun DynamicNavBar(
     var lastCollapseTick by remember { mutableStateOf(0) }
 
     LaunchedEffect(selected) {
-        if (selected != Route.Events.path) {
-            navExpanded = false
-            lastCollapseTick = scrollCollapseTick
-        }
+        // Any time we switch to a new top-level screen,
+        // start with the tabs expanded.
+        navExpanded = true
+        lastCollapseTick = scrollCollapseTick
     }
 
     LaunchedEffect(scrollCollapseTick, isMembers) {
