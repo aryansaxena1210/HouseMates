@@ -1,4 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:color="@android:color/white"/>
+
+    <!-- Focused (floating label) -->
+    <item
+        android:state_focused="true"
+        android:color="@color/purple_light_2" />
+
+    <!-- Default / unfocused → pure white -->
+    <item android:color="@color/white" />
+
 </selector>
