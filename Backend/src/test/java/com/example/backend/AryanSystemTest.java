@@ -29,7 +29,14 @@ public class AryanSystemTest {
     private UserRepository userRepository;
     @InjectMocks
     private UserRoleService userRoleService;
+    @Mock
+    private HouseRepository houseRepository;
 
+    @InjectMocks
+    private HouseController houseController;  // or controller if logic is inside controller
+
+    @InjectMocks
+    private UserController userController;
     @Test
     void sampleTest() {
         assertEquals(4, 2 + 2);
@@ -67,15 +74,6 @@ public class AryanSystemTest {
         verify(userRepository, never()).save(any());
     }
 
-
-
-
-    @Mock
-    private HouseRepository houseRepository;
-
-    @InjectMocks
-    private HouseController houseController;  // or controller if logic is inside controller
-
     @Test
     void updateHouse_failsWhenAddressAlreadyExists() {
         // Arrange
@@ -112,9 +110,6 @@ public class AryanSystemTest {
         verify(houseRepository, never()).save(any());
     }
 
-
-    @InjectMocks
-    private UserController userController;
 
     @Test
     void createHouse_failsWhenAddressAlreadyExists() {
