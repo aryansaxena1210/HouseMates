@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.*;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.NoSuchElementException;
 
 @RestController
 @RequestMapping("/Channel")
@@ -102,13 +103,17 @@ public class ChannelController {
     }
 
     //Delete
-    @DeleteMapping
-    public void deleteChannelById(@RequestParam long id) {
-        Channel channel = channelRepository.findById(id).orElseThrow();
-        channel.getMembers().forEach(m -> {
+    @DeleteMapping("/{id}")
+    public void deleteChannelById(@PathVariable long id) {
+        Channel channel = channelRepository.findById(id)
+                .orElseThrow(NoSuchElementException::new); // or just .orElseThrow()
+
+        var memberships = new ArrayList<>(channel.getMembers());
+        for (ChannelMembership m : memberships) {
             m.getUser().leave(m);
             m.getChannel().removeMember(m);
-        });
+        }
+
         channelRepository.delete(channel);
     }
 }
