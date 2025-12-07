@@ -7,6 +7,7 @@ import com.example.backend.model.user.Role;
 import com.example.backend.model.user.User;
 import com.example.backend.model.user.UserLoginRequest;
 import com.example.backend.model.user.UserSignupRequest;
+import com.example.backend.model.user.UserUpdateRequest;
 import com.example.backend.model.user_permission.UserPermission;
 import com.example.backend.repository.HouseRepository;
 import com.example.backend.repository.UserPermissionsRepository;
@@ -21,7 +22,6 @@ import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
-
 
 public class UserControllerTest {
 
@@ -45,6 +45,10 @@ public class UserControllerTest {
         MockitoAnnotations.openMocks(this);
     }
 
+    // --------------------------------------------------------
+    // createUser()
+    // --------------------------------------------------------
+
     @Test
     void createUser_success_firstUserIsOwner() {
         UserSignupRequest request = new UserSignupRequest();
@@ -54,7 +58,7 @@ public class UserControllerTest {
         request.setHouseId(1L);
 
         House house = new House();
-        house.setUsers(new ArrayList<>());  // first user
+        house.setUsers(new ArrayList<>());
 
         when(userRepository.findByEmail("a@a.com")).thenReturn(Optional.empty());
         when(houseRepository.findById(1L)).thenReturn(Optional.of(house));
@@ -102,12 +106,16 @@ public class UserControllerTest {
         assertThrows(RuntimeException.class, () -> userController.createUser(req));
     }
 
-    // LOGIN TESTS
+    // --------------------------------------------------------
+    // loginUser()
+    // --------------------------------------------------------
+
     @Test
     void loginUser_success() {
         UserLoginRequest req = new UserLoginRequest();
         req.setEmail("a");
         req.setPasswordHash("pw");
+
         User user = new User();
 
         when(userRepository.findByEmailAndPasswordHash("a", "pw"))
@@ -122,19 +130,22 @@ public class UserControllerTest {
         req.setEmail("a");
         req.setPasswordHash("pw");
 
-        when(userRepository.findByEmailAndPasswordHash(any(), any()))
+        when(userRepository.findByEmailAndPasswordHash(anyString(), anyString()))
                 .thenReturn(Optional.empty());
 
         assertThrows(RuntimeException.class, () -> userController.loginUser(req));
     }
 
-    // UPDATE USER TESTS
+    // --------------------------------------------------------
+    // updateUser()
+    // --------------------------------------------------------
+
     @Test
     void updateUser_success_allFields() {
         User user = new User();
         user.setEmail("old");
 
-        UserSignupRequest update = new UserSignupRequest();
+        UserUpdateRequest update = new UserUpdateRequest();
         update.setEmail("new");
         update.setName("newname");
         update.setPasswordHash("newpw");
@@ -154,15 +165,17 @@ public class UserControllerTest {
     void updateUser_fails_userNotFound() {
         when(userRepository.findById(1L)).thenReturn(Optional.empty());
 
+        UserUpdateRequest req = new UserUpdateRequest();
+
         assertThrows(RuntimeException.class,
-                () -> userController.updateUser(1L, new UserSignupRequest()));
+                () -> userController.updateUser(1L, req));
     }
 
     @Test
     void updateUser_fails_emailExists() {
         User user = new User();
 
-        UserSignupRequest req = new UserSignupRequest();
+        UserUpdateRequest req = new UserUpdateRequest();
         req.setEmail("exists@example.com");
 
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
@@ -173,7 +186,10 @@ public class UserControllerTest {
                 () -> userController.updateUser(1L, req));
     }
 
-    // DELETE USER TESTS
+    // --------------------------------------------------------
+    // deleteUser()
+    // --------------------------------------------------------
+
     @Test
     void deleteUser_success_ownerAloneInHouse() {
         House house = new House();
@@ -233,7 +249,10 @@ public class UserControllerTest {
                 () -> userController.deleteUser(5L));
     }
 
-    // GET USER BY ID
+    // --------------------------------------------------------
+    // getUserById()
+    // --------------------------------------------------------
+
     @Test
     void getUserById_success() {
         User user = new User();
@@ -250,7 +269,10 @@ public class UserControllerTest {
                 () -> userController.getUserById(1L));
     }
 
-    // GET USER TASKS
+    // --------------------------------------------------------
+    // getUserTasks()
+    // --------------------------------------------------------
+
     @Test
     void getUserTasks_success() {
         User user = new User();
@@ -272,7 +294,10 @@ public class UserControllerTest {
                 () -> userController.getUserTasks(1L));
     }
 
-    // GET ALL USERS
+    // --------------------------------------------------------
+    // getAllUsers()
+    // --------------------------------------------------------
+
     @Test
     void getAllUsers_success() {
         List<User> list = List.of(new User());
@@ -281,7 +306,10 @@ public class UserControllerTest {
         assertEquals(list, userController.getAllUsers());
     }
 
-    // ADMIN UPDATE PERMISSIONS
+    // --------------------------------------------------------
+    // adminUpdateUserPermissions()
+    // --------------------------------------------------------
+
     @Test
     void adminUpdateUserPermissions_success() {
         UserPermission up = new UserPermission();
