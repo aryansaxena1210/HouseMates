@@ -1,6 +1,5 @@
 package com.example.backend.model.channel;
 
-import com.example.backend.model.channel.Channel;
 import com.example.backend.model.user.Role;
 import com.example.backend.model.user.User;
 import com.fasterxml.jackson.annotation.JsonManagedReference;

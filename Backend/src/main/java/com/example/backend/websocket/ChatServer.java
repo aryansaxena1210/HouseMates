@@ -3,8 +3,6 @@ package com.example.backend.websocket;
 import java.io.IOException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.Hashtable;
-import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -16,6 +14,7 @@ import com.example.backend.repository.ChannelMembershipRepository;
 import com.example.backend.repository.ChannelRepository;
 import com.example.backend.repository.MessageRepository;
 import com.example.backend.repository.UserRepository;
+import com.example.backend.service.ChatService;
 import jakarta.websocket.*;
 import jakarta.websocket.server.PathParam;
 import jakarta.websocket.server.ServerEndpoint;
@@ -97,6 +96,14 @@ public class ChatServer {
         channelMembership.setLastReadMessage(LocalDateTime.now());
 
         User user = userRepository.findById(userId).orElse(null);
+
+        var chat = SpringContext.getBean(ChatService.class);
+
+        var lines = chat.loadLines(channelId);   // already materialized DTOs
+        for (var line : lines) {
+            sendMessageToPArticularUser(userId, line.userName() + " " + line.body());
+        }
+
         sendMessageToPArticularUser(userId, "Welcome " + user.getName());
     }
 
@@ -137,7 +144,7 @@ public class ChatServer {
         channelMembership.setLastReadMessage(LocalDateTime.now());
         channelMembershipRepository.save(channelMembership);
 
-        broadcast(user.getName() + ": " + message);
+        broadcast(user.getName() + ": " + message, session);
 
     }
 
@@ -148,11 +155,13 @@ public class ChatServer {
         logger.info("[onClose] " + userId);
 
         String name = "User#" + userId;
+
+
+        broadcast(name + " disconnected",  session);
         if (userId != null) {
             User temp = userRepository.findById(userId).orElse(null);
             if (temp != null && temp.getName() != null) name = temp.getName();
         }
-        broadcast(name + " disconnected");
     }
 
 
@@ -176,12 +185,14 @@ public class ChatServer {
         }
     }
 
-    private void broadcast(String message) {
+    private void broadcast(String message, Session from) {
         sessionUserMap.forEach((session, user) -> {
-            try {
-                session.getBasicRemote().sendText(message);
-            } catch (IOException e) {
-                logger.info("[Broadcast Exception] " + e.getMessage());
+            if (session != from){
+                try {
+                    session.getBasicRemote().sendText(message);
+                } catch (IOException e) {
+                    logger.info("[Broadcast Exception] " + e.getMessage());
+                }
             }
         });
     }
