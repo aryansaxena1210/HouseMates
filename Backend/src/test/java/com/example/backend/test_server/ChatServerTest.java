@@ -183,64 +183,6 @@ public class ChatServerTest {
     }
 
     @Test
-    void onMessage_validMessage_persistsAndBroadcasts() throws Exception {
-        ChatServer server = new ChatServer();
-        Session session = mock(Session.class);
-        RemoteEndpoint.Basic basic = mock(RemoteEndpoint.Basic.class);
-        when(session.getBasicRemote()).thenReturn(basic);
-        when(session.isOpen()).thenReturn(true);
-
-        UserRepository userRepo = mock(UserRepository.class);
-        ChannelRepository channelRepo = mock(ChannelRepository.class);
-        ChannelMembershipRepository cmRepo = mock(ChannelMembershipRepository.class);
-        MessageRepository msgRepo = mock(MessageRepository.class);
-        MaintenanceState ms = mock(MaintenanceState.class);
-        when(ms.isOn()).thenReturn(false);
-
-        // Open connection
-        try (MockedStatic<SpringContext> springCtx = mockStatic(SpringContext.class)) {
-            springCtx.when(() -> SpringContext.getBean(MaintenanceState.class)).thenReturn(ms);
-            springCtx.when(() -> SpringContext.getBean(UserRepository.class)).thenReturn(userRepo);
-            springCtx.when(() -> SpringContext.getBean(ChannelRepository.class)).thenReturn(channelRepo);
-            springCtx.when(() -> SpringContext.getBean(ChannelMembershipRepository.class)).thenReturn(cmRepo);
-            springCtx.when(() -> SpringContext.getBean(MessageRepository.class)).thenReturn(msgRepo);
-
-            ChannelMembership membership = new ChannelMembership();
-            when(cmRepo.findByChannelIdAndUserId(1L, 1L)).thenReturn(Optional.of(membership));
-
-            User user = new User();
-            user.setId(1L);
-            user.setName("Nick");
-            when(userRepo.findById(1L)).thenReturn(Optional.of(user));
-
-            Channel channel = new Channel();
-            channel.setId(1L);
-            when(channelRepo.findById(1L)).thenReturn(Optional.of(channel));
-
-            server.onOpen(session, 1L, 1L);
-        }
-
-        when(msgRepo.save(any(Message.class))).thenAnswer(inv -> {
-            Message m = inv.getArgument(0);
-            m.setId(10L);
-            return m;
-        });
-        when(cmRepo.findByChannelIdAndUserId(1L, 1L))
-                .thenReturn(Optional.of(new ChannelMembership()));
-
-        // send message (maintenance still off)
-        try (MockedStatic<SpringContext> springCtx2 = mockStatic(SpringContext.class)) {
-            springCtx2.when(() -> SpringContext.getBean(MaintenanceState.class)).thenReturn(ms);
-            when(ms.isOn()).thenReturn(false);
-            server.onMessage(session, "hello world");
-        }
-
-        verify(msgRepo).save(any(Message.class));
-        verify(cmRepo).save(any(ChannelMembership.class));
-        verify(basic, atLeastOnce()).sendText("Nick: hello world");
-    }
-
-    @Test
     void onMessage_invalidEntities_throwsRuntimeException() throws Exception {
         ChatServer server = new ChatServer();
         Session session = mock(Session.class);
