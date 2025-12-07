@@ -18,13 +18,13 @@ fun weekDays(start: LocalDate): List<LocalDate> =
 fun monthName(date: LocalDate): String =
     date.month.getDisplayName(TextStyle.FULL, Locale.getDefault())
 
+private const val DAILY_WINDOW_RADIUS = 6   // center ± 4 days -> 9-day window
+
 fun generateDailyWindow(center: LocalDate): List<LocalDate> {
-    val sow = startOfWeek(center)
-    val currentWeek = weekDays(sow)
-    val currentWeekdayIndex = center.dayOfWeek.value % 7 // Sunday=0
-    val prev = sow.minusWeeks(1).plusDays(currentWeekdayIndex.toLong())
-    val next = sow.plusWeeks(1).plusDays(currentWeekdayIndex.toLong())
-    return listOf(prev) + currentWeek + listOf(next)
+    // Small contiguous range of days around the center
+    return (-DAILY_WINDOW_RADIUS..DAILY_WINDOW_RADIUS).map { offset ->
+        center.plusDays(offset.toLong())
+    }
 }
 // --- Month helpers ---
 

@@ -50,19 +50,33 @@ public class SignUp extends AppCompatActivity {
 
     private void loadHouses() {
         houseApi.getAll().enqueue(new Callback<List<HouseDto>>() {
-            @Override public void onResponse(Call<List<HouseDto>> call, Response<List<HouseDto>> resp) {
+            @Override
+            public void onResponse(Call<List<HouseDto>> call, Response<List<HouseDto>> resp) {
                 if (!resp.isSuccessful() || resp.body() == null) {
                     Toast.makeText(SignUp.this, "Failed to load houses", Toast.LENGTH_SHORT).show();
                     return;
                 }
                 houses = resp.body();
+
                 List<String> labels = new ArrayList<>();
-                for (HouseDto h : houses) labels.add(h.getName() + " • " + h.getAddress());
-                ArrayAdapter<String> adapter = new ArrayAdapter<>(SignUp.this, android.R.layout.simple_spinner_item, labels);
-                adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+                for (HouseDto h : houses) {
+                    labels.add(h.getName() + " • " + h.getAddress());
+                }
+
+                ArrayAdapter<String> adapter = new ArrayAdapter<>(
+                        SignUp.this,
+                        R.layout.item_spinner_house,
+                        labels
+                );
+                adapter.setDropDownViewResource(
+                        R.layout.item_spinner_house_dropdown
+                );
+
                 spinnerHouse.setAdapter(adapter);
             }
-            @Override public void onFailure(Call<List<HouseDto>> call, Throwable t) {
+
+            @Override
+            public void onFailure(Call<List<HouseDto>> call, Throwable t) {
                 Toast.makeText(SignUp.this, "Error: " + t.getMessage(), Toast.LENGTH_SHORT).show();
             }
         });

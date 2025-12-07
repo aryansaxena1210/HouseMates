@@ -22,12 +22,17 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 
 
+enum class DateChangeSource {
+    PAGER,
+    HEADER,
+    WEEK
+}
+
 data class WeekListItem(
     val key: String,
     val startOfWeek: LocalDate,
     val days: List<LocalDate>
 )
-
 private const val RANGE = 5
 
 class WeekViewModel(
@@ -41,7 +46,8 @@ class WeekViewModel(
     var headerDisplayDate by mutableStateOf(initial); private set
     var dailyData by mutableStateOf(generateDailyWindow(initial)); private set
     var weeks by mutableStateOf(buildInitialWeeks(initial)); private set
-
+    var lastChangeSource by mutableStateOf(DateChangeSource.PAGER)
+        private set
     var allEvents by mutableStateOf<List<Event>>(emptyList())
         private set
 
@@ -91,12 +97,24 @@ class WeekViewModel(
     fun getEventsForDay(date: LocalDate): List<Event> =
         allEvents.filter { it.date == date }
     fun onDayPressed(date: LocalDate) {
+        // Simple: "select this day and recenter window"
+        lastChangeSource = DateChangeSource.HEADER
         selectedDate = date
-        dailyData = generateDailyWindow(date)
         headerDisplayDate = date
+        dailyData = generateDailyWindow(date)
     }
+    fun onHeaderDayClicked(date: LocalDate, recenterWindow: Boolean) {
+        lastChangeSource = DateChangeSource.HEADER
+        selectedDate = date
+        headerDisplayDate = date
 
+        if (recenterWindow) {
+            // Only rebuild the 9-day window when we’re jumping far
+            dailyData = generateDailyWindow(date)
+        }
+    }
     fun onDailyPageChanged(visibleDate: LocalDate) {
+        lastChangeSource = DateChangeSource.PAGER
         selectedDate = visibleDate
         headerDisplayDate = visibleDate
         dailyData = generateDailyWindow(visibleDate)
@@ -105,6 +123,7 @@ class WeekViewModel(
     fun onVisibleWeekChanged(weekStart: LocalDate) {
         val idx = selectedDate.dayOfWeek.value % 7
         val newDate = weekStart.plusDays(idx.toLong())
+        lastChangeSource = DateChangeSource.WEEK
         selectedDate = newDate
         headerDisplayDate = newDate
         dailyData = generateDailyWindow(newDate)

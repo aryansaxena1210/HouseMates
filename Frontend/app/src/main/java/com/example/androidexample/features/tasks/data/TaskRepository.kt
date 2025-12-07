@@ -24,7 +24,8 @@ class TaskRepository(
             taskName = dto.taskName ?: "(Untitled)",
             isComplete = dto.complete ?: false,
             dueDate = parseDate(dto.dueDate),
-            type = dto.type
+            type = dto.type,
+            description = null // until backend supports it
         )
 
     /** Prefer tasks for the logged-in user */

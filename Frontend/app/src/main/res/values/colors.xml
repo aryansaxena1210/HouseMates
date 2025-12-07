@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-
+    <color name="white_90">#E6FFFFFF</color>
+    <color name="text_primary_dark">#1A1A1A</color>
+    <color name="text_hint_grey">#80666666</color>
+    <color name="purple_light">#A78BFA</color>
+    <color name="purple_light_2">#C4B5FD</color>
     <color name="purple_200">#BB86FC</color>
     <color name="purple_500">#6200EE</color>
     <color name="purple_700">#3700B3</color>
@@ -12,4 +16,18 @@
     <!-- Add color for theme of the app -->
     <color name="green_500">#2E7D32</color>
     <color name="green_light">#66BB6A</color>
+
+    <style name="HMTextInputLayout" parent="Widget.MaterialComponents.TextInputLayout.OutlinedBox.Dense">
+        <!-- Make the hint/label white by default -->
+        <item name="android:textColorHint">@color/ti_hint</item>
+        <!-- Also tell the layout to use this for its label/hint state list -->
+        <item name="hintTextColor">@color/ti_hint</item>
+
+        <!-- Use your purple/light selector for the outline stroke -->
+        <item name="boxStrokeColor">@color/ti_stroke</item>
+
+        <!-- Optional: make the box background slightly transparent / dark if you want -->
+        <!-- <item name="boxBackgroundColor">@android:color/transparent</item> -->
+    </style>
 </resources>
+
