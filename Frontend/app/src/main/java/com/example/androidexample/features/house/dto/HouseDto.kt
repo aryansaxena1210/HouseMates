@@ -10,6 +10,7 @@ data class HouseDto(
     data class UserRef(
         val id: Long?,
         val name: String?,
-        val email: String?
+        val email: String?,
+        val role: String?
     )
 }

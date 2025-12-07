@@ -1,3 +1,4 @@
+// features/chat/viewmodel/ChatViewModel.kt
 package com.example.androidexample.features.chat.viewmodel
 
 import android.util.Log
@@ -102,6 +103,7 @@ class ChatViewModel(private val userId: Long) : ViewModel() {
 
     fun sendMessage(channelId: Long, text: String) {
         if (text.isBlank()) return
+
         val local = Message(
             senderId = userId,
             senderName = null,

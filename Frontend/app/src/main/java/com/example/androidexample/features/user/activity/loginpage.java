@@ -25,6 +25,7 @@ import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 import retrofit2.Retrofit;
+import java.util.Locale;
 
 public class loginpage extends AppCompatActivity {
 
@@ -74,6 +75,9 @@ public class loginpage extends AppCompatActivity {
                     UserSession.userId = idAsLong;
                     UserSession.userName = user.getName();
                     UserSession.userEmail = user.getEmail();
+
+                    String rawRole = user.role;
+                    UserSession.setRoleString(rawRole != null ? rawRole.toUpperCase(Locale.US).trim() : null);
 
                     // --- Resolve houseId ---
                     // 1) From login payload (if backend included nested house)

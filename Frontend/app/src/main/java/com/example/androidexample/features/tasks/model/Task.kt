@@ -7,5 +7,6 @@ data class Task(
     val taskName: String,
     val isComplete: Boolean,
     val dueDate: LocalDate?,   // nullable
-    val type: String?
+    val type: String?,
+    val description: String? = null
 )
