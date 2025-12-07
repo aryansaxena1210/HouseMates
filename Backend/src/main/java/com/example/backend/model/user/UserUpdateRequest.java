@@ -10,6 +10,6 @@ public class UserUpdateRequest {
     private String name;
     private String email;
     private String passwordHash;
-    private UserRole role;
+    private Role role;
     private Attachment attachment;
 }

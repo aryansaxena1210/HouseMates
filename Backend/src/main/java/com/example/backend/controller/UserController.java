@@ -66,7 +66,7 @@ public class UserController {
         UserPermission permission;
         if(house.getUsers().isEmpty()) {
             permission = new UserPermission(true, true, true, true);
-            newUser.setRole(UserRole.PRESIDENT);
+            newUser.setRole(Role.OWNER);
         }
         else
             permission = new UserPermission(); //note : roll will be set by default to member

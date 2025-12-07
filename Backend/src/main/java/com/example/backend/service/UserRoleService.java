@@ -1,8 +1,7 @@
 package com.example.backend.service;
 
-import com.example.backend.model.user.ChannelRole;
+import com.example.backend.model.user.Role;
 import com.example.backend.model.user.User;
-import com.example.backend.model.user.UserRole;
 import com.example.backend.model.user_permission.UserPermission;
 import com.example.backend.repository.UserRepository;
 import org.springframework.stereotype.Service;
@@ -20,11 +19,11 @@ public class UserRoleService {
     public void updateRoleFromPermissions(User user) {
         UserPermission p = user.getPermissions();
         if (p.isAccessPayments() && p.isAccessGpas() && p.isAccessEvents() && p.isAccessTasks()) {
-            user.setRole(UserRole.PRESIDENT);
+            user.setRole(Role.OWNER);
         } else if (p.isAccessPayments() || p.isAccessGpas() || p.isAccessEvents() || p.isAccessTasks()) {
-            user.setRole(UserRole.MANAGER);
+            user.setRole(Role.ADMIN);
         } else {
-            user.setRole(UserRole.MEMBER);
+            user.setRole(Role.MEMBER);
         }
     }
 
@@ -34,7 +33,7 @@ public class UserRoleService {
         User userToChange = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("Admin not found"));
 
-        if (owner.getRole() != UserRole.PRESIDENT) {
+        if (owner.getRole() != Role.OWNER) {
             throw new IllegalStateException("Only OWNER can change admin permissions");
         }
 

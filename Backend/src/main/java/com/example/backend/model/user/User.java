@@ -74,5 +74,5 @@ public class User {
     @OneToOne
     Attachment attachment;
 
-    private UserRole role = UserRole.MEMBER;
+    private Role role = Role.MEMBER;
 }
