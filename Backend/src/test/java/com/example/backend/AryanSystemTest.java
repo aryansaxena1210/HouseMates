@@ -21,6 +21,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @ActiveProfiles("test")
 @SpringBootTest
+@Transactional
 public class AryanSystemTest {
 
     @Autowired
