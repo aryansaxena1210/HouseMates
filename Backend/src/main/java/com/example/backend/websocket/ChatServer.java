@@ -128,6 +128,7 @@ public class ChatServer {
 
         logger.info("[onMessage] " + userId + ": " + message);
 
+        //idk
         if (channel == null || channelMembership == null || user == null) {
             throw new RuntimeException("Invalid channel, user or membership");
         }
