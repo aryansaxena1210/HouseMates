@@ -120,7 +120,7 @@ public class UserController {
     @DeleteMapping("/{id}")
     public String deleteUser(@PathVariable Long id) {
         if (!userRepository.existsById(id)) {
-            throw new RuntimeException("User not found");
+            throw new RuntimeException("Userzzzz not found");
         }
 
         //owner cannot exit house if there are more people in the house
