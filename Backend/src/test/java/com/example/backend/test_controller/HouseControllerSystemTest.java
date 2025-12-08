@@ -1,11 +1,8 @@
-package com.example.backend.controller;
+package com.example.backend.test_controller;
 
 import com.example.backend.model.house.House;
 import com.example.backend.model.house.HouseCreateRequest;
-import com.example.backend.repository.HouseRepository;
-import com.example.backend.repository.TaskRepository;
-import com.example.backend.repository.UserPermissionsRepository;
-import com.example.backend.repository.UserRepository;
+import com.example.backend.repository.*;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -24,7 +21,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-@Transactional
 class HouseControllerSystemTest {
 
     @Autowired
@@ -45,9 +41,13 @@ class HouseControllerSystemTest {
     @Autowired
     private UserPermissionsRepository userPermissionsRepository;
 
+    @Autowired
+    private AnnouncementRepository announcementRepository;
+
     @BeforeEach
     void setUp() {
         // Clean up database in proper order (to handle foreign key constraints)
+        announcementRepository.deleteAll();
         taskRepository.deleteAll();
         userRepository.deleteAll();
         userPermissionsRepository.deleteAll();
