@@ -111,29 +111,6 @@ class TaskControllerSystemTest {
         assertThat(savedTask.isComplete()).isFalse();
     }
 
-//    @Test
-//    void testCreateTask_WithoutUser_Success() throws Exception {
-//        // Given - no user assigned
-//        TaskCreateRequest request = new TaskCreateRequest();
-//        request.setTaskName("General Task");
-//        request.setDueDate(LocalDate.of(2025, 12, 20));
-//        request.setType("GENERAL");
-//        request.setUserId(0); // No user
-//        request.setHouseId(testHouse.getId());
-//
-//        // When & Then
-//        mockMvc.perform(post("/tasks")
-//                        .contentType(MediaType.APPLICATION_JSON)
-//                        .content(objectMapper.writeValueAsString(request)))
-//                .andExpect(status().isOk())
-//                .andExpect(jsonPath("$.taskName").value("General Task"))
-//                .andExpect(jsonPath("$.assignedUsers").isEmpty());
-//
-//        // Verify in database
-//        Task savedTask = taskRepository.findAll().get(0);
-//        assertThat(savedTask.getAssignedUsers()).isEmpty();
-//    }
-
 
 
 
@@ -337,30 +314,6 @@ class TaskControllerSystemTest {
         assertThat(updatedTask.isComplete()).isFalse();
     }
 
-
-
-//    @Test
-//    void testAssignUserToTask_Success() throws Exception {
-//        // Given
-//        Task task = new Task();
-//        task.setTaskName("Unassigned Task");
-//        task.setDueDate(LocalDate.now());
-//        task.setType("TEST");
-//        task.setComplete(false);
-//        task.setHouse(testHouse);
-//        task = taskRepository.save(task);
-//
-//        // When & Then
-//        mockMvc.perform(post("/tasks/" + task.getId() + "/assign/" + testUser.getId()))
-//                .andExpect(status().isOk())
-//                .andExpect(jsonPath("$.assignedUsers.length()").value(1))
-//                .andExpect(jsonPath("$.assignedUsers[0].id").value(testUser.getId()));
-//
-//        // Verify in database
-//        Task updatedTask = taskRepository.findById(task.getId()).orElseThrow();
-//        assertThat(updatedTask.getAssignedUsers()).hasSize(1);
-//        assertThat(updatedTask.getAssignedUsers().get(0).getId()).isEqualTo(testUser.getId());
-//    }
 
 
     @Test

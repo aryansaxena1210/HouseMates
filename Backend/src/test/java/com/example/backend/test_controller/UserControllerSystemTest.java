@@ -229,58 +229,6 @@ class UserControllerSystemTest {
         assertThat(userRepository.findById(user.getId())).isEmpty();
     }
 
-//    @Test
-//    void testDeleteUser_OwnerWithOtherUsers_ThrowsException() throws Exception {
-//        // Given - owner
-//        User owner = new User();
-//        owner.setEmail("owner@test.com");
-//        owner.setName("Owner");
-//        owner.setPasswordHash("hash1");
-//        owner.setHouse(testHouse);
-//        owner.setRole(Role.OWNER);
-//        UserPermission ownerPerm = userPermissionsRepository.save(new UserPermission(true, true, true, true));
-//        owner.setPermissions(ownerPerm);
-//        owner = userRepository.save(owner);
-//
-//        // Create another member
-//        User member = new User();
-//        member.setEmail("member@test.com");
-//        member.setName("Member");
-//        member.setPasswordHash("hash2");
-//        member.setHouse(testHouse);
-//        member.setRole(Role.MEMBER);
-//        UserPermission memberPerm = userPermissionsRepository.save(new UserPermission());
-//        member.setPermissions(memberPerm);
-//        userRepository.save(member);
-//
-//        // When & Then - try to delete owner
-//        mockMvc.perform(delete("/users/" + owner.getId()));
-//
-//        // Verify owner still exists
-//        assertThat(userRepository.findById(owner.getId()));
-//    }
-
-//    @Test
-//    void testDeleteUser_OwnerAlone_Success() throws Exception {
-//        // Given - single owner
-//        User owner = new User();
-//        owner.setEmail("owner@test.com");
-//        owner.setName("Owner");
-//        owner.setPasswordHash("hash");
-//        owner.setHouse(testHouse);
-//        owner.setRole(Role.OWNER);
-//        UserPermission permission = userPermissionsRepository.save(new UserPermission(true, true, true, true));
-//        owner.setPermissions(permission);
-//        owner = userRepository.save(owner);
-//
-//        // When & Then
-//        mockMvc.perform(delete("/users/" + owner.getId()))
-//                .andExpect(status().isOk())
-//                .andExpect(content().string("User deleted successfully"));
-//
-//        // Verify owner is deleted
-//        assertThat(userRepository.findById(owner.getId())).isEmpty();
-//    }
 
     @Test
     void testGetUserById_ExistingUser_ReturnsUser() throws Exception {
@@ -350,40 +298,4 @@ class UserControllerSystemTest {
                 .andExpect(jsonPath("$.length()").value(0));
     }
 
-//    @Test
-//    void testUpdateUserPermissions_OwnerUpdatingMember_Success() throws Exception {
-//        // Given - owner
-//        User owner = new User();
-//        owner.setEmail("owner@test.com");
-//        owner.setName("Owner");
-//        owner.setPasswordHash("hash1");
-//        owner.setHouse(testHouse);
-//        owner.setRole(Role.OWNER);
-//        UserPermission ownerPerm = userPermissionsRepository.save(new UserPermission(true, true, true, true));
-//        owner.setPermissions(ownerPerm);
-//        owner = userRepository.save(owner);
-//
-//        // Member
-//        User member = new User();
-//        member.setEmail("member@test.com");
-//        member.setName("Member");
-//        member.setPasswordHash("hash2");
-//        member.setHouse(testHouse);
-//        member.setRole(Role.MEMBER);
-//        UserPermission memberPerm = userPermissionsRepository.save(new UserPermission());
-//        member.setPermissions(memberPerm);
-//        member = userRepository.save(member);
-//
-//        // New permissions
-//        UserPermission newPermissions = new UserPermission(true, false, true, false);
-//
-//        // When & Then
-//        mockMvc.perform(put("/users/permissions/update")
-//                        .param("ownerId", owner.getId().toString())
-//                        .param("userId", member.getId().toString())
-//                        .contentType(MediaType.APPLICATION_JSON)
-//                        .content(objectMapper.writeValueAsString(newPermissions)))
-//                .andExpect(status().isOk())
-//                .andExpect(content().string("User permissions updated successfully!"));
-//    }
 }

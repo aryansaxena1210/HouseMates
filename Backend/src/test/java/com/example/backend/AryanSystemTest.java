@@ -176,37 +176,6 @@ public class AryanSystemTest {
                 "Exception message should mention duplicate address");
     }
 
-    // -------------------------------------------------------------------------
-    // 4. deleteUser_ownerIsOnlyUser_deletesSuccessfully
-    // -------------------------------------------------------------------------
-//    @Test
-//    void deleteUser_ownerIsOnlyUser_deletesSuccessfully() {
-//        // Create house
-//        House house = new House();
-//        house.setName("House1");
-//        house.setAddress("Addr1");
-//        house.setGreek(false);
-//        house = houseRepository.save(house);
-//
-//        // Create owner as the only user
-//        User owner = new User();
-//        owner.setName("Owner User");
-//        owner.setEmail("owner@test.com");
-//        owner.setPasswordHash("hash");
-//        owner.setRole(Role.OWNER);
-//        owner.setHouse(house);
-//        UserPermission ownerPerm = new UserPermission(true, true, true, true);
-//        ownerPerm = userPermissionsRepository.save(ownerPerm);
-//        owner.setPermissions(ownerPerm);
-//        owner = userRepository.save(owner);
-//
-//        // Delete the owner (should succeed since they're alone)
-//        String result = userController.deleteUser(owner.getId());
-//
-//        assertEquals("User deleted successfully", result);
-//        assertFalse(userRepository.existsById(owner.getId()),
-//                "Owner should be deleted from database");
-//    }
 
     // -------------------------------------------------------------------------
     // Test 5 - owner should be able to change user permissions
@@ -251,9 +220,7 @@ public class AryanSystemTest {
         User finalMember = member;
     }
 
-    // -------------------------------------------------------------------------
     // ADDITIONAL TEST: Member cannot be deleted if they don't exist
-    // -------------------------------------------------------------------------
     @Test
     void deleteUser_nonExistentUser_throwsException() {
         RuntimeException ex = assertThrows(RuntimeException.class, () ->
