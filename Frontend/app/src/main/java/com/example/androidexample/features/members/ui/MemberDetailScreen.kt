@@ -29,6 +29,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.TextFieldDefaults
 import com.example.androidexample.features.user.dto.UserUpdateRequest
+import com.example.androidexample.features.user.UserSession
 
 data class MemberDetailState(
     val loading: Boolean = true,
@@ -42,7 +43,8 @@ fun MemberDetailScreen(
     memberId: Long,
     onBack: () -> Unit,
     onOpenTasks: (Long) -> Unit,
-    bottomNavPadding: Dp = 0.dp
+    bottomNavPadding: Dp = 0.dp,
+    onRoleChanged: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
     var state by remember { mutableStateOf(MemberDetailState()) }
@@ -136,9 +138,35 @@ fun MemberDetailScreen(
 
                     EditUserSection(
                         user = user,
-                        onUpdate = { _, updatedRole ->
-                            val currentUser = state.user ?: return@EditUserSection
-                            val roleToSend = updatedRole?.uppercase() ?: return@EditUserSection
+                        onUpdate = { selectedUiRole ->
+                            val memberUser = state.user ?: return@EditUserSection
+                            val currentUserId = UserSession.userId
+                            val currentBackendRole = (UserSession.role.value ?: "MEMBER").uppercase()
+
+                            // UI → backend mapping
+                            val targetBackendRole = when (selectedUiRole) {
+                                "PRESIDENT" -> "OWNER"
+                                "ADMIN"     -> "ADMIN"
+                                else        -> "MEMBER"
+                            }
+
+                            val isCurrentOwner =
+                                currentBackendRole == "OWNER" || currentBackendRole == "PRESIDENT"
+                            val isPromotingToPresident = targetBackendRole == "OWNER"
+                            val isDifferentUser =
+                                memberUser.id != null && currentUserId != null && memberUser.id != currentUserId
+
+                            // Extra safety: only president can promote someone to president
+                            if (!isCurrentOwner && isPromotingToPresident) {
+                                state = state.copy(
+                                    error = "Only the president can promote another member to president."
+                                )
+                                return@EditUserSection
+                            }
+
+                            // true when OWNER is giving presidency to someone else
+                            val shouldTransferPresidency =
+                                isCurrentOwner && isPromotingToPresident && isDifferentUser
 
                             scope.launch {
                                 val retrofit = RetrofitInstance.getInstance()
@@ -147,25 +175,51 @@ fun MemberDetailScreen(
                                 state = state.copy(error = null, loading = true)
 
                                 try {
-                                    val resp = userApi.updateUser(
-                                        currentUser.id ?: return@launch,
-                                        UserUpdateRequest(
-                                            role = roleToSend
-                                        )
+                                    // 1) Update target member
+                                    val targetResp = userApi.updateUser(
+                                        memberUser.id ?: return@launch,
+                                        UserUpdateRequest(role = targetBackendRole)
                                     )
 
-                                    if (resp.isSuccessful) {
-                                        val updatedUser = resp.body()
+                                    if (!targetResp.isSuccessful) {
                                         state = state.copy(
                                             loading = false,
-                                            user = updatedUser ?: currentUser
+                                            error = "Failed to update role (${targetResp.code()})"
                                         )
-                                    } else {
-                                        state = state.copy(
-                                            loading = false,
-                                            error = "Failed to update role (${resp.code()})"
-                                        )
+                                        return@launch
                                     }
+
+                                    val updatedMember = targetResp.body() ?: memberUser
+
+                                    // 2) If presidency is being transferred, demote current president to ADMIN
+                                    if (shouldTransferPresidency && currentUserId != null) {
+                                        val demoteResp = userApi.updateUser(
+                                            currentUserId,
+                                            UserUpdateRequest(role = "ADMIN")
+                                        )
+
+                                        if (!demoteResp.isSuccessful) {
+                                            state = state.copy(
+                                                loading = false,
+                                                user = updatedMember,
+                                                error = "New president set, but failed to demote current president (${demoteResp.code()})"
+                                            )
+                                            return@launch
+                                        }
+
+                                        // Update session so the app knows we're now ADMIN
+                                        UserSession.setRoleString("ADMIN")
+                                    }
+
+                                    // 3) If the current user edited themselves, update session role too
+                                    if (currentUserId != null && memberUser.id == currentUserId) {
+                                        UserSession.setRoleString(targetBackendRole)
+                                    }
+
+                                    state = state.copy(
+                                        loading = false,
+                                        user = updatedMember
+                                    )
                                 } catch (t: Throwable) {
                                     state = state.copy(
                                         loading = false,
@@ -208,6 +262,14 @@ private fun TopBar(onBack: () -> Unit) {
 
 @Composable
 private fun HeaderSection(user: UserDto?) {
+    val backendRole = (user?.role ?: "MEMBER").uppercase()
+    val uiRole = when (backendRole) {
+        "OWNER", "PRESIDENT" -> "PRESIDENT"   // backend OWNER → UI PRESIDENT
+        "ADMIN", "MANAGER"   -> "ADMIN"      // allow old MANAGER naming if it exists
+        else                 -> "MEMBER"
+    }
+    val isPrivileged = uiRole == "PRESIDENT" || uiRole == "ADMIN"
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -397,20 +459,36 @@ private fun PaymentsWidgetPlaceholder() {
 @Composable
 private fun EditUserSection(
     user: UserDto?,
-    onUpdate: (name: String?, role: String?) -> Unit
+    onUpdate: (selectedUiRole: String) -> Unit
 ) {
-    var role by remember {
+    val currentBackendRole = (UserSession.role.value ?: "MEMBER").uppercase()
+    val currentUiRole = when (currentBackendRole) {
+        "OWNER", "PRESIDENT" -> "PRESIDENT"
+        "ADMIN", "MANAGER"   -> "ADMIN"
+        else                 -> "MEMBER"
+    }
+
+    var role by remember(user?.id) {
         mutableStateOf(
             (user?.role ?: "MEMBER").uppercase().let {
                 when (it) {
-                    "PRESIDENT" -> "PRESIDENT"
-                    "MANAGER"   -> "ADMIN"   // backend MANAGER → UI ADMIN
-                    else        -> "MEMBER"
+                    "OWNER", "PRESIDENT" -> "PRESIDENT"
+                    "ADMIN", "MANAGER"   -> "ADMIN"
+                    else                 -> "MEMBER"
                 }
             }
         )
     }
     var expanded by remember { mutableStateOf(false) }
+
+    // Allowed roles depending on who is editing
+    val roles = remember(currentUiRole) {
+        when (currentUiRole) {
+            "PRESIDENT" -> listOf("PRESIDENT", "ADMIN", "MEMBER")
+            "ADMIN"     -> listOf("ADMIN", "MEMBER")
+            else        -> emptyList() // members cannot edit roles
+        }
+    }
 
     Surface(
         color = HMColors.Dark.Bg200.copy(alpha = 0.9f),
@@ -429,7 +507,16 @@ private fun EditUserSection(
                 )
             )
 
-            // Role dropdown ONLY (no name field)
+            if (roles.isEmpty()) {
+                Text(
+                    "You don't have permission to edit roles.",
+                    color = HMColors.Dark.Text900,
+                    style = MaterialTheme.typography.bodySmall
+                )
+                return@Surface
+            }
+
+            // Role dropdown
             ExposedDropdownMenuBox(
                 expanded = expanded,
                 onExpandedChange = { expanded = !expanded }
@@ -456,7 +543,6 @@ private fun EditUserSection(
                     )
                 )
 
-                val roles = listOf("PRESIDENT", "ADMIN", "MEMBER")
                 ExposedDropdownMenu(
                     expanded = expanded,
                     onDismissRequest = { expanded = false }
@@ -481,17 +567,7 @@ private fun EditUserSection(
             Spacer(Modifier.height(4.dp))
 
             Button(
-                onClick = {
-                    val backendRole = when (role) {
-                        "ADMIN"     -> "MANAGER"   // UI ADMIN → backend MANAGER
-                        "PRESIDENT" -> "PRESIDENT"
-                        else        -> "MEMBER"
-                    }
-                    onUpdate(
-                        null,
-                        backendRole
-                    )
-                },
+                onClick = { onUpdate(role) },
                 colors = ButtonDefaults.buttonColors(
                     containerColor = HMColors.Dark.Primary500
                 ),
