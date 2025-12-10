@@ -8,5 +8,8 @@ data class UserDto(
     val email: String? = null,
     val password_hash: String? = null,
     val house: HouseDto? = null,
-    val role: String? = null
+    val role: String? = null,
+    val paymentAmount: Double? = null,
+    val paymentDueDate: String? = null,
+    val paymentDone: Boolean? = null
 )

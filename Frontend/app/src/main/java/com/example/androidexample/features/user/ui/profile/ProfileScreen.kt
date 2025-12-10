@@ -35,6 +35,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.testTag
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -58,25 +59,27 @@ fun ProfileScreen(
         DateTimeFormatter.ofPattern("EEEE, MMM d, yyyy", Locale.getDefault())
     )
 
-    // Collapsing top bar behavior (Material3 experimental)
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val collapsedFraction by remember {
         derivedStateOf { scrollBehavior.state.collapsedFraction.coerceIn(0f, 1f) }
     }
     val animatedFrac by animateFloatAsState(targetValue = collapsedFraction, label = "bgFrac")
 
-    // List state must exist before any use
+
     val listState = rememberLazyListState()
 
-    Box(Modifier.fillMaxSize()) {
-        // 1) Background behind everything
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .testTag("profileScreen")
+    ) {
+
         Box(
             modifier = Modifier
                 .matchParentSize()
                 .background(HMGradients.vertical(animatedFrac))
         )
 
-        // Optional soft top glow (also behind content)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -89,7 +92,7 @@ fun ProfileScreen(
                 )
         )
 
-        // 2) Foreground UI that actually scrolls
+
         Scaffold(
             modifier = Modifier
                 .matchParentSize()
