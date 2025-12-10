@@ -50,9 +50,9 @@ class MembersViewModel : ViewModel() {
                     .map { u ->
                         val backendRole = (u.role ?: "MEMBER").uppercase()
                         val uiRole = when (backendRole) {
-                            "PRESIDENT" -> "PRESIDENT"
-                            "MANAGER"   -> "ADMIN"   // MANAGER in DB → ADMIN in UI
-                            else        -> "MEMBER"
+                            "OWNER", "PRESIDENT" -> "PRESIDENT"
+                            "ADMIN", "MANAGER"   -> "ADMIN"
+                            else                 -> "MEMBER"
                         }
 
                         MemberUi(
