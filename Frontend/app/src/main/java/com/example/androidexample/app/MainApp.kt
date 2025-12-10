@@ -103,6 +103,8 @@ fun MainApp(userName: String = "there") {
 
     val collapseScrollThreshold = 300f
 
+    val membersViewModel: MembersViewModel = viewModel()
+
     Box(Modifier.fillMaxSize().background(HMColors.Dark.Background)) {
 
         NavHost(
@@ -220,37 +222,37 @@ fun MainApp(userName: String = "there") {
             if (showMembersTab) {
 
                 composable(Route.Members.path) {
-                    val vm: MembersViewModel = viewModel()
-                    val ui = vm.state.collectAsState()
+                    val ui by membersViewModel.state.collectAsState()
 
                     when {
-                        ui.value.loading -> {
+                        ui.loading -> {
                             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                 CircularProgressIndicator()
                             }
                         }
-                        ui.value.error != null -> {
+                        ui.error != null -> {
                             Column(
                                 Modifier.fillMaxSize().padding(16.dp),
                                 verticalArrangement = Arrangement.Center,
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
-                                Text(ui.value.error!!, color = HMColors.Dark.Text900)
+                                Text(ui.error!!, color = HMColors.Dark.Text900)
                                 Spacer(Modifier.height(12.dp))
-                                Button(onClick = { vm.refresh() }) { Text("Retry") }
+                                Button(onClick = { membersViewModel.refresh() }) { Text("Retry") }
                             }
                         }
                         else -> {
                             MembersScreen(
-                                members = ui.value.members,
+                                members = ui.members,
                                 onEditTask = { memberId ->
                                     navController.navigate(Route.MemberTasks.build(memberId))
                                 },
                                 onEditRole = { memberId ->
-                                    // TODO: open role picker bottom sheet
+                                    // open the member detail screen to edit role
+                                    navController.navigate(Route.MemberDetail.build(memberId))
                                 },
-                                onEditPermissions = { memberId ->
-                                    // TODO: open permissions sheet
+                                onEditPermissions = { _ ->
+                                    // TODO: permissions sheet
                                 },
                                 onOpenMember = { memberId ->
                                     navController.navigate(Route.MemberDetail.build(memberId))
@@ -260,7 +262,6 @@ fun MainApp(userName: String = "there") {
                                 onScrollForNavBar = { direction ->
                                     if (direction > 0f) {
                                         pendingCollapseScroll += direction
-
                                         if (pendingCollapseScroll >= collapseScrollThreshold) {
                                             eventsScrollCollapseTick++
                                             pendingCollapseScroll = 0f
@@ -295,13 +296,17 @@ fun MainApp(userName: String = "there") {
                 arguments = listOf(navArgument("memberId") { type = NavType.LongType })
             ) { backStackEntry ->
                 val memberId = backStackEntry.arguments?.getLong("memberId") ?: return@composable
+
                 MemberDetailScreen(
                     memberId = memberId,
                     onBack = { navController.popBackStack() },
                     onOpenTasks = { id ->
                         navController.navigate(Route.MemberTasks.build(id))
                     },
-                    bottomNavPadding = if (hideNavBar) 0.dp else navBarHeight
+                    bottomNavPadding = if (hideNavBar) 0.dp else navBarHeight,
+                    onRoleChanged = {
+                        membersViewModel.refresh()
+                    }
                 )
             }
 
