@@ -57,7 +57,7 @@ android-build:
   image: afirefly/android-ci:java17
   stage: androidbuild
   tags:
-  -  shagun_tag
+  -  android_tag
   before_script:
   - export GRADLE_USER_HOME='pwd'/.gradle
   - chmod +x ./Frontend/gradlew
@@ -66,7 +66,7 @@ android-build:
   -  ./gradlew build
   only:
     refs:
-      - shagun_CICD
+      - main
     changes:
       - Frontend/**/*
 
@@ -74,7 +74,7 @@ android-test:
   image: afirefly/android-ci:java17
   stage: androidtest
   tags:
-    - shagun_tag
+    - android_tag
   before_script:
     -  export GRADLE_USER_HOME='pwd'/.gradle
     -  chmod +x ./Frontend/gradlew
@@ -83,7 +83,7 @@ android-test:
     - ./gradlew test
   only:
     refs:
-      -  shagun_CICD
+      -  main
     changes:
       - Frontend/**/*
 # trigger
