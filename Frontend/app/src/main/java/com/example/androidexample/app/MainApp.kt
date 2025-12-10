@@ -107,6 +107,7 @@ fun MainApp(userName: String = "there") {
 
     Box(Modifier.fillMaxSize().background(HMColors.Dark.Background)) {
 
+        //test cicd 1
         NavHost(
             navController = navController,
             startDestination = Route.Profile.path,
