@@ -175,7 +175,7 @@ fun MemberDetailScreen(
                                 state = state.copy(error = null, loading = true)
 
                                 try {
-                                    // 1) Update target member
+                                    // 1) update target member
                                     val targetResp = userApi.updateUser(
                                         memberUser.id ?: return@launch,
                                         UserUpdateRequest(role = targetBackendRole)
@@ -191,7 +191,7 @@ fun MemberDetailScreen(
 
                                     val updatedMember = targetResp.body() ?: memberUser
 
-                                    // 2) If presidency is being transferred, demote current president to ADMIN
+                                    // 2) presidency transfer → demote current
                                     if (shouldTransferPresidency && currentUserId != null) {
                                         val demoteResp = userApi.updateUser(
                                             currentUserId,
@@ -207,19 +207,22 @@ fun MemberDetailScreen(
                                             return@launch
                                         }
 
-                                        // Update session so the app knows we're now ADMIN
                                         UserSession.setRoleString("ADMIN")
                                     }
 
-                                    // 3) If the current user edited themselves, update session role too
+                                    // 3) if editing yourself, update session role
                                     if (currentUserId != null && memberUser.id == currentUserId) {
                                         UserSession.setRoleString(targetBackendRole)
                                     }
 
+                                    // 4) update detail screen + notify list
                                     state = state.copy(
                                         loading = false,
                                         user = updatedMember
                                     )
+
+                                    onRoleChanged()  // <- THIS is what makes MembersScreen refresh
+
                                 } catch (t: Throwable) {
                                     state = state.copy(
                                         loading = false,
@@ -264,8 +267,8 @@ private fun TopBar(onBack: () -> Unit) {
 private fun HeaderSection(user: UserDto?) {
     val backendRole = (user?.role ?: "MEMBER").uppercase()
     val uiRole = when (backendRole) {
-        "OWNER", "PRESIDENT" -> "PRESIDENT"   // backend OWNER → UI PRESIDENT
-        "ADMIN", "MANAGER"   -> "ADMIN"      // allow old MANAGER naming if it exists
+        "OWNER", "PRESIDENT" -> "PRESIDENT"
+        "ADMIN", "MANAGER"   -> "ADMIN"
         else                 -> "MEMBER"
     }
     val isPrivileged = uiRole == "PRESIDENT" || uiRole == "ADMIN"
