@@ -58,6 +58,10 @@ public class UserController {
                 ()-> new RuntimeException("House with " + request.getHouseId() + " Id does not exist") );
         newUser.setHouse(house);
 
+        if (request.getAttachment()!=null) {
+            newUser.setAttachment(request.getAttachment());
+        }
+
         //user permissions
         UserPermission permission;
         if(house.getUsers().isEmpty()) {
@@ -85,7 +89,7 @@ public class UserController {
 
 
     @PutMapping("/{id}")
-    public User updateUser(@PathVariable Long id, @RequestBody UserSignupRequest request) {
+    public User updateUser(@PathVariable Long id, @RequestBody UserUpdateRequest request) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
@@ -102,6 +106,12 @@ public class UserController {
         if (request.getPasswordHash() != null) {
             user.setPasswordHash(request.getPasswordHash());
         }
+        if (request.getRole() != null) {
+            user.setRole(request.getRole());
+        }
+        if (request.getAttachment() != null) {
+            user.setAttachment(request.getAttachment());
+        }
 
         return userRepository.save(user);
     }
@@ -110,7 +120,7 @@ public class UserController {
     @DeleteMapping("/{id}")
     public String deleteUser(@PathVariable Long id) {
         if (!userRepository.existsById(id)) {
-            throw new RuntimeException("User not found");
+            throw new RuntimeException("Userzzzz not found");
         }
 
         //owner cannot exit house if there are more people in the house
@@ -159,4 +169,5 @@ public class UserController {
 
         return ResponseEntity.ok("User permissions updated successfully!");
     }
+
 }

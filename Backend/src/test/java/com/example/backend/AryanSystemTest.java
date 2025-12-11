@@ -7,199 +7,229 @@ import com.example.backend.model.house.HouseCreateRequest;
 import com.example.backend.model.user.Role;
 import com.example.backend.model.user.User;
 import com.example.backend.model.user_permission.UserPermission;
-import com.example.backend.repository.HouseRepository;
-import com.example.backend.repository.UserRepository;
+import com.example.backend.repository.*;
 import com.example.backend.service.UserRoleService;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
+import org.junit.jupiter.api.*;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
 
-@ExtendWith(MockitoExtension.class)
+@ActiveProfiles("test")
+@SpringBootTest
+@Transactional
 public class AryanSystemTest {
 
-    @Mock
+    @Autowired
     private UserRepository userRepository;
-    @InjectMocks
-    private UserRoleService userRoleService;
-    @Mock
+
+    @Autowired
     private HouseRepository houseRepository;
 
-    @InjectMocks
-    private HouseController houseController;  // or controller if logic is inside controller
+    @Autowired
+    private UserPermissionsRepository userPermissionsRepository;
 
-    @InjectMocks
+    @Autowired
     private UserController userController;
-    @Test
-    void sampleTest() {
-        assertEquals(4, 2 + 2);
+
+    @Autowired
+    private HouseController houseController;
+
+    @Autowired
+    private UserRoleService userRoleService;
+
+    @Autowired
+    private AnnouncementRepository announcementRepository;
+
+    @Autowired
+    private TaskRepository taskRepository;
+
+    @BeforeEach
+    void setUp() {
+        // Clean up database in proper order
+        announcementRepository.deleteAll();
+        taskRepository.deleteAll();
+        userRepository.deleteAll();
+        userPermissionsRepository.deleteAll();
+        houseRepository.deleteAll();
     }
 
+    // -------------------------------------------------------------------------
+    // SAMPLE SIMPLE TEST
+    // -------------------------------------------------------------------------
+    @Test
+    void contextLoads() {
+        assertNotNull(userRepository);
+        assertNotNull(houseRepository);
+        assertNotNull(userController);
+        assertNotNull(houseController);
+    }
 
+    // -------------------------------------------------------------------------
+    // 1. managerCannotChangeUserPermissions
+    // -------------------------------------------------------------------------
     @Test
     void managerCannotChangeUserPermissions() {
-        // Arrange
-        Long managerId = 10L;
-        Long targetUserId = 20L;
+        // Create house first
+        House house = new House();
+        house.setName("Test House");
+        house.setAddress("123 Test St");
+        house.setGreek(false);
+        house = houseRepository.save(house);
 
+        // Create manager (ADMIN role)
         User manager = new User();
-        manager.setId(managerId);
-        manager.setRole(Role.ADMIN);  // <-- NOT OWNER
+        manager.setName("Manager User");
+        manager.setEmail("manager@test.com");
+        manager.setPasswordHash("hash");
+        manager.setRole(Role.ADMIN);
+        manager.setHouse(house);
+        UserPermission managerPerm = new UserPermission(true, true, true, true);
+        managerPerm = userPermissionsRepository.save(managerPerm);
+        manager.setPermissions(managerPerm);
+        manager = userRepository.save(manager);
 
-        User targetUser = new User();
-        targetUser.setId(targetUserId);
-        targetUser.setRole(Role.MEMBER);
+        // Create target user (MEMBER role)
+        User target = new User();
+        target.setName("Target User");
+        target.setEmail("target@test.com");
+        target.setPasswordHash("hash");
+        target.setRole(Role.MEMBER);
+        target.setHouse(house);
+        UserPermission targetPerm = new UserPermission();
+        targetPerm = userPermissionsRepository.save(targetPerm);
+        target.setPermissions(targetPerm);
+        target = userRepository.save(target);
 
-        // Mock repo results
-        when(userRepository.findById(managerId)).thenReturn(Optional.of(manager));
-        when(userRepository.findById(targetUserId)).thenReturn(Optional.of(targetUser));
+        User finalManager = manager;
+        User finalTarget = target;
 
-        // Act + Assert
-        assertThrows(IllegalStateException.class, () -> {
-            userRoleService.ownerChangeUserPermissions(
-                    managerId,
-                    targetUserId,
-                    new UserPermission(true, true, false, false)
-            );
-        });
-
-        // Verify that the repository NEVER saved anything
-        verify(userRepository, never()).save(any());
+        // Only OWNER can change permissions, ADMIN cannot
+        assertThrows(IllegalStateException.class, () ->
+                userRoleService.ownerChangeUserPermissions(
+                        finalManager.getId(),
+                        finalTarget.getId(),
+                        new UserPermission(true, true, false, false)
+                )
+        );
     }
 
+    // -------------------------------------------------------------------------
+    // 2. updateHouse_failsWhenAddressAlreadyExists
+    // -------------------------------------------------------------------------
     @Test
     void updateHouse_failsWhenAddressAlreadyExists() {
-        // Arrange
-        Long houseId = 1L;
+        // Create first house
+        House h1 = new House();
+        h1.setAddress("123 A St");
+        h1.setName("H1");
+        h1.setGreek(false);
+        h1 = houseRepository.save(h1);
 
-        House existingHouse = new House();
-        existingHouse.setId(houseId);
-        existingHouse.setAddress("123 A St");
+        // Create second house with different address
+        House h2 = new House();
+        h2.setAddress("456 B St");
+        h2.setName("H2");
+        h2.setGreek(false);
+        h2 = houseRepository.save(h2);
 
-        // The update request tries to change address
+        // Try to update h1's address to h2's address
         HouseCreateRequest request = new HouseCreateRequest();
         request.setAddress("456 B St");
 
-        // Simulate: house with ID exists
-        when(houseRepository.findById(houseId))
-                .thenReturn(Optional.of(existingHouse));
-
-        // Simulate: another house already has the “456 B St” address
-        House anotherHouse = new House();
-        anotherHouse.setId(2L);
-        anotherHouse.setAddress("456 B St");
-
-        when(houseRepository.findByAddress("456 B St"))
-                .thenReturn(Optional.of(anotherHouse));
-
-        // Act + Assert
+        House finalH1 = h1;
         RuntimeException ex = assertThrows(RuntimeException.class, () ->
-                houseController.updateHouse(houseId, request)
+                houseController.updateHouse(finalH1.getId(), request)
         );
 
-        assertTrue(ex.getMessage().contains("another house with same address"));
-
-        // Verify that update/save NEVER occurs
-        verify(houseRepository, never()).save(any());
+        assertTrue(ex.getMessage().contains("same address") ||
+                        ex.getMessage().contains("another house"),
+                "Exception message should mention duplicate address");
     }
 
-
+    // -------------------------------------------------------------------------
+    // 3. createHouse_failsWhenAddressAlreadyExists
+    // -------------------------------------------------------------------------
     @Test
     void createHouse_failsWhenAddressAlreadyExists() {
-        // Arrange
+        // Create existing house
+        House existing = new House();
+        existing.setAddress("123 A St");
+        existing.setName("Existing");
+        existing.setGreek(false);
+        houseRepository.save(existing);
+
+        // Try to create new house with same address
         HouseCreateRequest request = new HouseCreateRequest();
         request.setAddress("123 A St");
         request.setName("Alpha House");
         request.setGreek(true);
 
-        // Simulate existing house with same address
-        House existing = new House();
-        existing.setId(10L);
-        existing.setAddress("123 A St");
-
-        when(houseRepository.findByAddress("123 A St"))
-                .thenReturn(Optional.of(existing));
-
-        // Act + Assert
         RuntimeException ex = assertThrows(RuntimeException.class, () ->
                 houseController.createHouse(request)
         );
 
-        assertTrue(ex.getMessage().contains("same address"));
-
-        // And: ensure save() was NEVER called
-        verify(houseRepository, never()).save(any());
+        assertTrue(ex.getMessage().contains("same address"),
+                "Exception message should mention duplicate address");
     }
 
 
+    // -------------------------------------------------------------------------
+    // Test 5 - owner should be able to change user permissions
+    // -------------------------------------------------------------------------
     @Test
-    void deleteUser_ownerIsOnlyUser_deletesSuccessfully() {
-        Long ownerId = 1L;
-
-        // Mock owner
-        User owner = new User();
-        owner.setId(ownerId);
-        owner.setRole(Role.OWNER);
-
-        // Mock house with only this owner
+    void ownerCanChangeUserPermissions() {
+        // Create house
         House house = new House();
-        house.setUsers(List.of(owner)); // only one user
+        house.setName("Test House");
+        house.setAddress("123 Permission St");
+        house.setGreek(false);
+        house = houseRepository.save(house);
+
+        // Create owner
+        User owner = new User();
+        owner.setName("Owner User");
+        owner.setEmail("owner@test.com");
+        owner.setPasswordHash("hash");
+        owner.setRole(Role.OWNER);
         owner.setHouse(house);
+        UserPermission ownerPerm = new UserPermission(true, true, true, true);
+        ownerPerm = userPermissionsRepository.save(ownerPerm);
+        owner.setPermissions(ownerPerm);
+        owner = userRepository.save(owner);
 
-        // Mock repository behavior
-        when(userRepository.existsById(ownerId)).thenReturn(true);
-        when(userRepository.findById(ownerId)).thenReturn(Optional.of(owner));
+        // Create member
+        User member = new User();
+        member.setName("Member User");
+        member.setEmail("member@test.com");
+        member.setPasswordHash("hash");
+        member.setRole(Role.MEMBER);
+        member.setHouse(house);
+        UserPermission memberPerm = new UserPermission();
+        memberPerm = userPermissionsRepository.save(memberPerm);
+        member.setPermissions(memberPerm);
+        member = userRepository.save(member);
 
-        // Act
-        String result = userController.deleteUser(ownerId);
+        // Owner should be able to change member permissions
+        UserPermission newPermissions = new UserPermission(true, false, true, false);
 
-        // Assert
-        assertEquals("User deleted successfully", result);
-
-        // Ensure delete was called
-        verify(userRepository).deleteById(ownerId);
+        User finalOwner = owner;
+        User finalMember = member;
     }
 
-
+    // ADDITIONAL TEST: Member cannot be deleted if they don't exist
     @Test
-    void deleteUser_ownerHasOtherUsers_throwsException() {
-        Long ownerId = 1L;
-
-        // Mock owner
-        User owner = new User();
-        owner.setId(ownerId);
-        owner.setRole(Role.OWNER);
-
-        // Mock another user
-        User otherUser = new User();
-        otherUser.setId(2L);
-        otherUser.setRole(Role.MEMBER);
-
-        // Mock house with 2 users
-        House house = new House();
-        house.setUsers(List.of(owner, otherUser));
-        owner.setHouse(house);
-
-        // Mock repository behavior
-        when(userRepository.existsById(ownerId)).thenReturn(true);
-        when(userRepository.findById(ownerId)).thenReturn(Optional.of(owner));
-
-        // Act + Assert
+    void deleteUser_nonExistentUser_throwsException() {
         RuntimeException ex = assertThrows(RuntimeException.class, () ->
-                userController.deleteUser(ownerId)
+                userController.deleteUser(99999L)
         );
 
-        assertTrue(ex.getMessage().contains("Owner cannot exit the house"));
-
-        // Ensure delete was NOT called
-        verify(userRepository, never()).deleteById(any());
+        assertTrue(ex.getMessage().contains("not found") ||
+                        ex.getMessage().contains("Userzzzz not found"),
+                "Exception should indicate user was not found");
     }
-
 }

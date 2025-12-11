@@ -1,5 +1,6 @@
 package com.example.backend.model.user;
 
+import com.example.backend.model.attachment.Attachment;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Getter;
@@ -16,4 +17,6 @@ public class UserSignupRequest{
 
     @JsonProperty("house_id")
     Long houseId;
+
+    Attachment attachment;
 }

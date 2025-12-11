@@ -79,60 +79,70 @@ public class loginpage extends AppCompatActivity {
                     String rawRole = user.role;
                     UserSession.setRoleString(rawRole != null ? rawRole.toUpperCase(Locale.US).trim() : null);
 
-                    // --- Resolve houseId ---
-                    // 1) From login payload (if backend included nested house)
+                    // Always reset houseId for this new login
+                    UserSession.houseId = null;
+
+                    // SharedPrefs handle
+                    final var prefs = getSharedPreferences("hm_session", MODE_PRIVATE);
+
+                    // 1) If backend ever sends house, trust it
                     if (user.house != null) {
                         UserSession.houseId = user.house.id;
+
+                        // cache for this specific user
+                        prefs.edit()
+                                .putLong("house_id", user.house.id)
+                                .putLong("user_id", user.id)   // store the owner of this house_id
+                                .apply();
+
+                        goToEvents(user);
+                        return;
                     }
 
-                    // 2) From SharedPreferences (saved at signup)
-                    if (UserSession.houseId == null) {
-                        long saved = getSharedPreferences("hm_session", MODE_PRIVATE)
-                                .getLong("house_id", -1L);
-                        if (saved > 0) {
-                            UserSession.houseId = saved;
-                        }
+                    // 2) Reuse cached house only if it's for THIS user
+                    long savedUserId  = prefs.getLong("user_id", -1L);
+                    long savedHouseId = prefs.getLong("house_id", -1L);
+
+                    if (savedUserId == user.id && savedHouseId > 0) {
+                        // cache belongs to this account → safe reuse
+                        UserSession.houseId = savedHouseId;
+                        goToEvents(user);
+                        return;
                     }
 
-                    // 3) Fallback: fetch /house and find where this user belongs
-                    if (UserSession.houseId == null) {
-                        HouseApiJava houseApi = RetrofitInstance.getInstance().create(HouseApiJava.class);
-                        houseApi.getAll().enqueue(new Callback<List<HouseDto>>() {
-                            @Override
-                            public void onResponse(Call<List<HouseDto>> call, Response<List<HouseDto>> resp) {
-                                if (resp.isSuccessful() && resp.body() != null) {
-                                    Long uid = UserSession.userId;
-                                    for (HouseDto h : resp.body()) {
-                                        if (h.getUsers() != null) {
-                                            for (HouseDto.UserRef u : h.getUsers()) {
-                                                if (u.getId() != null && uid != null && u.getId().longValue() == uid.longValue()) {
-                                                    UserSession.houseId = h.getId();
-                                                    // persist for next time
-                                                    getSharedPreferences("hm_session", MODE_PRIVATE)
-                                                            .edit()
-                                                            .putLong("house_id", h.getId())
-                                                            .apply();
-                                                    break;
-                                                }
+                    // 3) Fallback: /house → find where this user belongs
+                    HouseApiJava houseApi = RetrofitInstance.getInstance().create(HouseApiJava.class);
+                    houseApi.getAll().enqueue(new Callback<List<HouseDto>>() {
+                        @Override
+                        public void onResponse(Call<List<HouseDto>> call, Response<List<HouseDto>> resp) {
+                            if (resp.isSuccessful() && resp.body() != null) {
+                                Long uid = UserSession.userId;
+                                for (HouseDto h : resp.body()) {
+                                    if (h.getUsers() != null) {
+                                        for (HouseDto.UserRef u : h.getUsers()) {
+                                            if (u.getId() != null && uid != null && u.getId().longValue() == uid.longValue()) {
+                                                UserSession.houseId = h.getId();
+
+                                                // cache *for this user*
+                                                prefs.edit()
+                                                        .putLong("house_id", h.getId())
+                                                        .putLong("user_id", user.id)
+                                                        .apply();
+                                                break;
                                             }
                                         }
-                                        if (UserSession.houseId != null) break;
                                     }
+                                    if (UserSession.houseId != null) break;
                                 }
-                                // Navigate after attempting the fallback
-                                goToEvents(user);
                             }
+                            goToEvents(user);
+                        }
 
-                            @Override
-                            public void onFailure(Call<List<HouseDto>> call, Throwable t) {
-                                // Ignore failure; navigate anyway
-                                goToEvents(user);
-                            }
-                        });
-                    } else {
-                        // We already have houseId -> navigate now
-                        goToEvents(user);
-                    }
+                        @Override
+                        public void onFailure(Call<List<HouseDto>> call, Throwable t) {
+                            goToEvents(user);
+                        }
+                    });
                 }
 
                 @Override

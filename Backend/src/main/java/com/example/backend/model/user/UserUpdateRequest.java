@@ -1,5 +1,6 @@
 package com.example.backend.model.user;
 
+import com.example.backend.model.attachment.Attachment;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -9,4 +10,6 @@ public class UserUpdateRequest {
     private String name;
     private String email;
     private String passwordHash;
+    private Role role;
+    private Attachment attachment;
 }
