@@ -334,13 +334,13 @@ private fun HeaderSection(user: UserDto?) {
             )
         )
 
-        val backendRole = (user?.role ?: "MEMBER").uppercase()
-        val uiRole = when (backendRole) {
-            "PRESIDENT" -> "PRESIDENT"
-            "MANAGER"   -> "ADMIN"   // backend MANAGER → UI ADMIN
-            else        -> "MEMBER"
-        }
-        val isPrivileged = uiRole == "PRESIDENT" || uiRole == "ADMIN"
+//        val backendRole = (user?.role ?: "MEMBER").uppercase()
+//        val uiRole = when (backendRole) {
+//            "PRESIDENT" -> "PRESIDENT"
+//            "MANAGER"   -> "ADMIN"   // backend MANAGER → UI ADMIN
+//            else        -> "MEMBER"
+//        }
+        //val isPrivileged = uiRole == "PRESIDENT" || uiRole == "ADMIN"
 
         if (isPrivileged) {
             Surface(
