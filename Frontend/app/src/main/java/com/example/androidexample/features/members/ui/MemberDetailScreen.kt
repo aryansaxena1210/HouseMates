@@ -474,7 +474,10 @@ private fun PaymentsWidget(
 
 
     val backendRole = user?.role?.uppercase()
-    val isAdmin = backendRole == "PRESIDENT" || backendRole == "MANAGER"
+    val isAdmin = backendRole == "PRESIDENT"
+            || backendRole == "MANAGER"
+            || backendRole == "ADMIN"
+            || backendRole == "OWNER"
 
     val fieldColors = TextFieldDefaults.colors(
         focusedTextColor = HMColors.Dark.Text950,
