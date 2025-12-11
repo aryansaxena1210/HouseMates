@@ -3,9 +3,7 @@ package com.example.backend.new_test_controller;
 import com.example.backend.model.house.House;
 import com.example.backend.model.user.*;
 import com.example.backend.model.user_permission.UserPermission;
-import com.example.backend.repository.HouseRepository;
-import com.example.backend.repository.UserPermissionsRepository;
-import com.example.backend.repository.UserRepository;
+import com.example.backend.repository.*;
 import com.example.backend.service.UserRoleService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.restassured.RestAssured;
@@ -46,6 +44,12 @@ public class UserControllerSystemTest {
     @Autowired
     private PlatformTransactionManager transactionManager;
 
+    @Autowired
+    private AnnouncementRepository announcementRepository;
+
+    @Autowired
+    private TaskRepository taskRepository;
+
     private ObjectMapper objectMapper;
 
     private House testHouse;
@@ -57,21 +61,21 @@ public class UserControllerSystemTest {
         RestAssured.baseURI = "http://localhost";
         objectMapper = new ObjectMapper().registerModule(new com.fasterxml.jackson.datatype.jsr310.JavaTimeModule());
 
-        // Clean DB
-        userRepository.deleteAll();
-        houseRepository.deleteAll();
-        userPermissionsRepository.deleteAll();
+        // Clean DB in proper order to avoid FK errors
+        announcementRepository.deleteAll();    // if announcements exist
+        taskRepository.deleteAll();            // if tasks exist
+        userRepository.deleteAll();            // users first
+        userPermissionsRepository.deleteAll(); // permissions last
+        houseRepository.deleteAll();           // houses last
 
-        // Setup house
+        // Setup test house, user permission, and user
         testHouse = new House();
         testHouse.setName("Test House");
         testHouse = houseRepository.save(testHouse);
 
-        // Setup user permission first
         UserPermission permission = new UserPermission(true,true,true,true);
         permission = userPermissionsRepository.save(permission);
 
-        // Setup initial user
         testUser = new User();
         testUser.setName("Test User");
         testUser.setEmail("test@example.com");
@@ -81,6 +85,8 @@ public class UserControllerSystemTest {
         testUser.setPermissions(permission);
         testUser = userRepository.save(testUser);
     }
+
+
 
     // -------------------- SIGNUP --------------------
     @Test

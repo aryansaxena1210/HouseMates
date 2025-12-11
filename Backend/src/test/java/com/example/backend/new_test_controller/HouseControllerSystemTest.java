@@ -1,10 +1,10 @@
 package com.example.backend.new_test_controller;
 
 import com.example.backend.model.house.House;
-
 import com.example.backend.model.house.HouseCreateRequest;
 import com.example.backend.repository.HouseRepository;
-
+import com.example.backend.repository.AnnouncementRepository;
+import com.example.backend.repository.UserRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.restassured.RestAssured;
 import io.restassured.response.Response;
@@ -20,7 +20,6 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 public class HouseControllerSystemTest {
@@ -31,6 +30,12 @@ public class HouseControllerSystemTest {
     @Autowired
     private HouseRepository houseRepository;
 
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private AnnouncementRepository announcementRepository;
+
     private ObjectMapper objectMapper;
     private House testHouse;
 
@@ -40,8 +45,10 @@ public class HouseControllerSystemTest {
         RestAssured.baseURI = "http://localhost";
         objectMapper = new ObjectMapper();
 
-        // Clean DB
+        // Clean DB in proper order to avoid FK issues
+        announcementRepository.deleteAll(); // delete children first
         houseRepository.deleteAll();
+        userRepository.deleteAll();         // delete users after announcements
 
         // Setup a test house
         testHouse = new House();
@@ -128,4 +135,3 @@ public class HouseControllerSystemTest {
         assertFalse(houseRepository.existsById(testHouse.getId()));
     }
 }
-

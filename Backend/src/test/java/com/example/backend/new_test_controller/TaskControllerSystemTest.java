@@ -54,22 +54,23 @@ public class TaskControllerSystemTest {
         RestAssured.port = port;
         RestAssured.baseURI = "http://localhost";
 
-        // Clean DB before each test
+        // Clean DB in proper order
         taskRepository.deleteAll();
         userRepository.deleteAll();
         houseRepository.deleteAll();
 
-        // Create a test house
+        // Create test house
         testHouse = new House();
         testHouse.setName("Test House");
         testHouse = houseRepository.save(testHouse);
 
-        // Create a test user with assigned house
+        // Create test user
         testUser = new User();
         testUser.setName("John Doe");
-        testUser.setHouse(testHouse); // important to fix DataIntegrityViolationException
+        testUser.setHouse(testHouse);
         testUser = userRepository.save(testUser);
     }
+
     @Test
     public void createTaskTest() throws Exception {
         // ObjectMapper with JavaTimeModule to handle LocalDate

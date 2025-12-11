@@ -3,6 +3,7 @@ package com.example.backend.new_test_controller;
 import com.example.backend.model.announcement.Announcement;
 import com.example.backend.model.house.House;
 import com.example.backend.model.user.User;
+import com.example.backend.repository.AnnouncementRepository;
 import com.example.backend.repository.HouseRepository;
 import com.example.backend.repository.UserRepository;
 import com.example.backend.service.AnnouncementService;
@@ -38,42 +39,50 @@ public class AnnouncementControllerSystemTest {
     private HouseRepository houseRepository;
 
     @Autowired
+    private AnnouncementRepository announcementRepository;
+
+    @Autowired
     private UserRepository userRepository;
 
     private ObjectMapper objectMapper;
     private House testHouse;
     private User testUser;
     private Announcement testAnnouncement;
-
     @BeforeEach
     public void setup() throws IOException {
         RestAssured.port = port;
         RestAssured.baseURI = "http://localhost";
         objectMapper = new ObjectMapper();
 
-        // -------------------- PERSIST HOUSE --------------------
+        // Clean DB in proper order to avoid FK issues
+        announcementRepository.deleteAll(); // delete children first
+        userRepository.deleteAll();
+        houseRepository.deleteAll();
+
+        // Setup test house
         testHouse = new House();
         testHouse.setName("Test House");
         testHouse.setAddress("123 Main St");
         testHouse.setGreek(true);
         testHouse = houseRepository.save(testHouse);
 
-        // -------------------- PERSIST USER --------------------
+        // Setup test user
         testUser = new User();
         testUser.setName("Test User");
         testUser.setEmail("testuser@example.com");
         testUser.setPasswordHash("password");
-        testUser.setHouse(testHouse); // critical to avoid DataIntegrityViolationException
+        testUser.setHouse(testHouse);
         testUser = userRepository.save(testUser);
 
-        // -------------------- CREATE ANNOUNCEMENT --------------------
+        // Setup test announcement
         testAnnouncement = announcementService.createAndBroadcastAnnouncement(
                 "This is a test announcement",
                 testHouse.getId(),
                 testUser.getId(),
-                null // no attachments
+                null
         );
     }
+
 
     // -------------------- GET ANNOUNCEMENTS --------------------
     @Test
