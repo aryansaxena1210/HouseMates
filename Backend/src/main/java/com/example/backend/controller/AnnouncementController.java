@@ -27,7 +27,7 @@ public class AnnouncementController {
     }
 
     @GetMapping
-    public List<Announcement> getAnnouncementsByHouse(@PathParam("houseId") Long houseId){
+    public List<Announcement> getAnnouncementsByHouse(@PathVariable("houseId") Long houseId){
 
         return announcementService.getAnnouncementsByHouse(houseId);
 
