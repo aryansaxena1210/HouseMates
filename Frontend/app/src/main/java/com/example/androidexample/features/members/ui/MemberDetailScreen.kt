@@ -1,6 +1,8 @@
 package com.example.androidexample.features.members.ui
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -27,6 +29,8 @@ import java.time.format.DateTimeFormatter
 import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.TextFieldDefaults
 import com.example.androidexample.features.user.dto.UserUpdateRequest
 import com.example.androidexample.features.user.UserSession
@@ -134,7 +138,32 @@ fun MemberDetailScreen(
                     )
 
                     GradesWidgetPlaceholder()
-                    PaymentsWidgetPlaceholder()
+                    PaymentsWidget(
+                        user = user,
+                        onUpdate = { updatedUser ->
+                            scope.launch {
+                                val userApi = RetrofitInstance.getInstance().create(UserApi::class.java)
+                                try {
+                                    val resp = userApi.updateUser(
+                                        updatedUser.id ?: return@launch,
+                                        UserUpdateRequest(
+                                            paymentAmount = updatedUser.paymentAmount,
+                                            paymentDueDate = updatedUser.paymentDueDate,
+                                            paymentDone = updatedUser.paymentDone
+                                        )
+                                    )
+                                    if (resp.isSuccessful) {
+                                        state = state.copy(user = resp.body() ?: updatedUser)
+                                    } else {
+                                        state = state.copy(error = "Failed to update payment (${resp.code()})")
+                                    }
+                                } catch (t: Throwable) {
+                                    state = state.copy(error = t.message ?: "Failed to update payment")
+                                }
+                            }
+                        }
+                    )
+
 
                     EditUserSection(
                         user = user,
@@ -305,13 +334,13 @@ private fun HeaderSection(user: UserDto?) {
             )
         )
 
-        val backendRole = (user?.role ?: "MEMBER").uppercase()
-        val uiRole = when (backendRole) {
-            "PRESIDENT" -> "PRESIDENT"
-            "MANAGER"   -> "ADMIN"   // backend MANAGER → UI ADMIN
-            else        -> "MEMBER"
-        }
-        val isPrivileged = uiRole == "PRESIDENT" || uiRole == "ADMIN"
+//        val backendRole = (user?.role ?: "MEMBER").uppercase()
+//        val uiRole = when (backendRole) {
+//            "PRESIDENT" -> "PRESIDENT"
+//            "MANAGER"   -> "ADMIN"   // backend MANAGER → UI ADMIN
+//            else        -> "MEMBER"
+//        }
+        //val isPrivileged = uiRole == "PRESIDENT" || uiRole == "ADMIN"
 
         if (isPrivileged) {
             Surface(
@@ -340,7 +369,7 @@ private fun HeaderSection(user: UserDto?) {
 
         // Placeholder "member since"
         Text(
-            text = "Member since —", // TODO: replace with real join date when backend supports it
+            text = "Member since —",
             style = MaterialTheme.typography.bodySmall.copy(
                 color = HMColors.Dark.Text950
             ),
@@ -398,7 +427,7 @@ private fun TasksWidget(
                     )
                 }
                 val extra = tasks.size
-                // here we only loaded up to 3 already; backend may have more but we don't know count.
+
             }
         }
     }
@@ -431,29 +460,114 @@ private fun GradesWidgetPlaceholder() {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PaymentsWidgetPlaceholder() {
+private fun PaymentsWidget(
+    user: UserDto?,
+    onUpdate: (UserDto) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+
+    var amount by remember { mutableStateOf(user?.paymentAmount?.toString() ?: "") }
+    var dueDate by remember { mutableStateOf(user?.paymentDueDate ?: "") }
+    var done by remember { mutableStateOf(user?.paymentDone ?: false) }
+
+
+    val backendRole = user?.role?.uppercase()
+    val isAdmin = backendRole == "PRESIDENT"
+            || backendRole == "MANAGER"
+            || backendRole == "ADMIN"
+            || backendRole == "OWNER"
+
+    val fieldColors = TextFieldDefaults.colors(
+        focusedTextColor = HMColors.Dark.Text950,
+        unfocusedTextColor = HMColors.Dark.Text950,
+        disabledTextColor = HMColors.Dark.Text950,
+        focusedContainerColor = Color.Transparent,
+        unfocusedContainerColor = Color.Transparent,
+        disabledContainerColor = Color.Transparent,
+        focusedIndicatorColor = HMColors.Dark.Primary500,
+        unfocusedIndicatorColor = HMColors.Dark.Text300,
+        cursorColor = HMColors.Dark.Primary500
+    )
+
     Surface(
         color = HMColors.Dark.Bg200.copy(alpha = 0.9f),
         shape = MaterialTheme.shapes.large,
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier
+            .fillMaxWidth()
+            .animateContentSize()
     ) {
         Column(
             Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text(
-                "Payments",
-                style = MaterialTheme.typography.titleMedium.copy(
-                    color = HMColors.Dark.Text950,
-                    fontWeight = FontWeight.SemiBold
+
+            // ---- Header ----
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { expanded = !expanded },
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    "Payments",
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        color = HMColors.Dark.Text950,
+                        fontWeight = FontWeight.SemiBold
+                    ),
+                    modifier = Modifier.weight(1f)
                 )
-            )
-            Text(
-                "Payment history & charts coming soon.",
-                color = HMColors.Dark.Text900,
-                style = MaterialTheme.typography.bodySmall
-            )
+
+                Icon(
+                    imageVector = if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                    contentDescription = "Expand",
+                    tint = HMColors.Dark.Text950
+                )
+            }
+
+            // ---- Expanded content ----
+            if (expanded) {
+
+                OutlinedTextField(
+                    value = amount,
+                    onValueChange = { amount = it },   // <— FIXED: always allow typing
+                    label = { Text("Amount", color = HMColors.Dark.Text950) },
+                    modifier = Modifier.fillMaxWidth(),
+                    readOnly = !isAdmin,
+                    colors = fieldColors
+                )
+
+                OutlinedTextField(
+                    value = dueDate,
+                    onValueChange = { dueDate = it },  // <— FIXED: always allow typing
+                    label = { Text("Due Date (YYYY-MM-DD)", color = HMColors.Dark.Text950) },
+                    modifier = Modifier.fillMaxWidth(),
+                    readOnly = !isAdmin,
+                    colors = fieldColors
+                )
+
+
+                if (isAdmin) {
+                    Button(
+                        onClick = {
+                            val updatedUser = user?.copy(
+                                paymentAmount = amount.toDoubleOrNull(),
+                                paymentDueDate = dueDate,
+                                paymentDone = done
+                            ) ?: return@Button
+
+                            onUpdate(updatedUser)
+                        },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = HMColors.Dark.Primary500
+                        ),
+                        modifier = Modifier.align(Alignment.End)
+                    ) {
+                        Text("Done", color = HMColors.Dark.Text950)
+                    }
+                }
+            }
         }
     }
 }
